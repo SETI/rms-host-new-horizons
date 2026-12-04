@@ -72,10 +72,40 @@ _QUALITY_EXTNAME = 'LORRI QUALITY FLAG IMAGE'
 # The text with which astropy warns of a FITS file that ends early
 _TRUNCATED_WARNING = 'File may have been truncated'
 
-# The target name of the calibration images of the launch phase in the label and index
-# (NHLALO_2001), which means the image has no target. Their FITS header gives "---", a
-# null value.
-_NO_TARGET_NAMES = ('CALIBRATION',)
+# The target names of the labels and index tables that name no body, which mean the image
+# has no target body: stars and star clusters, the sky, the interplanetary dust, and a
+# spacecraft without kernels. CALIBRATION is the name of the calibration images of the
+# launch phase (NHLALO_2001), whose FITS header gives "---", a null value. Each count is
+# the rows of the cumulative index NHxxLO_1999 that give the name; the names are every
+# such name of the 16 LORRI metadata indexes. A small body without kernels is not one of
+# them, and stays the target as it is.
+_NO_TARGET_NAMES = frozenset({
+    'CALIBRATION',                          # 1352
+    'DARK SKY',                             # 16
+    'HD 205905',                            # 10, a star
+    'HD 37962',                             # 20, a star
+    'INTERPLANETARY DUST',                  # 32
+    'M 7',                                  # 53, a star cluster
+    'M7',                                   # 4
+    'NGC 3532',                             # 74, a star cluster
+    'PROXIMA CEN',                          # 13, a star
+    'STAR',                                 # 170
+    'VARIABLE STARS IN MILKY WAY BULGE',    # 40
+    'VEGA',                                 # 5, a star
+    'VOYAGER 1',                            # 6, a spacecraft
+    'WOLF 359',                             # 13, a star
+})
+
+# The target names of the labels and index tables that name a ring system, and the oops
+# name of its ring plane
+_RING_TARGET_NAMES = {
+    'J RINGS': 'JUPITER_RING_PLANE',        # 518 rows of NHxxLO_1999
+}
+
+# The start of the FITS header's target name of an image pointed at a position on the sky
+# rather than at a body, as in "RADEC=237.48,-33.76" and "RADEC=270.66,-14.63=P4". Such
+# an image read without its label has no target body.
+_HEADER_POINTING_PREFIX = 'RADEC='
 
 # The target body of a target name is the name that SPICE knows the body by, translated
 # from the label's form of the name by fixed rules (_target_body()). A moon of Jupiter is
@@ -294,9 +324,13 @@ class NewHorizonsLORRI(oops.Host):
         The target body is the name that SPICE knows the body by, translated from
         TARGET_NAME: "J17 CALLIRRHOE" gives CALLIRRHOE, "136472 MAKEMAKE" gives
         MAKEMAKE, "ASTEROID 486958 (2014 MU69)" and the FITS header's "MU69" give
-        ARROKOTH, a name beginning with "PLUTO" gives PLUTO, and a missing name or
-        "CALIBRATION", which mean the image has no target, give "NONE". Any other name
-        is the target body as it is.
+        ARROKOTH, a name beginning with "PLUTO" gives PLUTO, and "J RINGS" gives the
+        ring plane JUPITER_RING_PLANE. A missing name and a name of something other than
+        a body, which mean the image has no target body, give "NONE": "CALIBRATION", a
+        star or star cluster such as "STAR", "VEGA" or "NGC 3532", "DARK SKY",
+        "INTERPLANETARY DUST", "VOYAGER 1", and the FITS header's pointing on the sky,
+        such as "RADEC=237.48,-33.76". Any other name is the target body as it is.
+        `dict` keeps TARGET_NAME as the source gives it.
 
         The light source is the Sun.
 
@@ -1077,16 +1111,22 @@ class NewHorizonsLORRI(oops.Host):
             name (str | None): The merged TARGET_NAME; None if the sources lack one.
 
         Returns:
-            str: The name of the target body: "NONE" for an image without a target;
-            "PLUTO" for a name beginning with "PLUTO"; the name of a moon of Jupiter
-            without its "J<n> " prefix; the name of a named minor planet without its
-            number and designation; the name in :data:`_MINOR_PLANET_NAMES` of a
-            numbered minor planet without one, and in :data:`_HEADER_TARGET_NAMES` of a
-            FITS header's name; and otherwise `name` itself.
+            str: The name of the target body: "NONE" for an image without a target
+            body, which a missing name, a name in :data:`_NO_TARGET_NAMES`, and a FITS
+            header's pointing that begins with "RADEC=" mean; the ring plane in
+            :data:`_RING_TARGET_NAMES` of a ring system; "PLUTO" for a name beginning
+            with "PLUTO"; the name of a moon of Jupiter without its "J<n> " prefix; the
+            name of a named minor planet without its number and designation; the name
+            in :data:`_MINOR_PLANET_NAMES` of a numbered minor planet without one, and
+            in :data:`_HEADER_TARGET_NAMES` of a FITS header's name; and otherwise
+            `name` itself.
         """
 
-        if name is None or name.strip() in _NO_TARGET_NAMES:
+        if (name is None or name.strip() in _NO_TARGET_NAMES
+                or name.startswith(_HEADER_POINTING_PREFIX)):
             return 'NONE'
+        if name in _RING_TARGET_NAMES:
+            return _RING_TARGET_NAMES[name]
         if name.startswith('PLUTO'):
             return 'PLUTO'
         if match := _JUPITER_MOON_NAME.fullmatch(name):

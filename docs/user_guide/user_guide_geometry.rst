@@ -61,8 +61,22 @@ host translates it by fixed rules:
      - ``ARROKOTH``
    * - A name that begins with ``PLUTO``, such as ``PLUTO-CHARON``
      - ``PLUTO``
-   * - ``CALIBRATION``, or no name at all
+   * - ``J RINGS``
+     - ``JUPITER_RING_PLANE``, the ring plane of Jupiter
+   * - ``CALIBRATION``, ``DARK SKY``, ``INTERPLANETARY DUST``, ``STAR``,
+       ``VARIABLE STARS IN MILKY WAY BULGE``, and ``VOYAGER 1``
      - ``NONE``
+   * - A star or star cluster: ``HD 205905``, ``HD 37962``, ``M 7``, ``M7``,
+       ``NGC 3532``, ``PROXIMA CEN``, ``VEGA``, and ``WOLF 359``
+     - ``NONE``
+   * - A pointing on the sky in the FITS header, which begins with ``RADEC=``, such as
+       ``RADEC=237.48,-33.76``
+     - ``NONE``
+   * - No name at all
+     - ``NONE``
+
+A target of ``NONE`` means that the image has no target body. ``TARGET_NAME`` in
+``dict`` keeps the name as the label, the index, or the FITS header gives it.
 
 Any other name is the target as it is, whether or not SPICE knows it. The light source
 is the Sun, and the ``lightsource`` override replaces it.

@@ -341,6 +341,38 @@ def test_target_body(name: str | None, body: str) -> None:
     assert NewHorizonsLORRI._target_body(name) == body
 
 
+@pytest.mark.parametrize(('name', 'body'), [
+    ('DARK SKY', 'NONE'),
+    ('HD 205905', 'NONE'),
+    ('HD 37962', 'NONE'),
+    ('INTERPLANETARY DUST', 'NONE'),
+    ('M 7', 'NONE'),
+    ('M7', 'NONE'),
+    ('NGC 3532', 'NONE'),
+    ('PROXIMA CEN', 'NONE'),
+    ('STAR', 'NONE'),
+    ('VARIABLE STARS IN MILKY WAY BULGE', 'NONE'),
+    ('VEGA', 'NONE'),
+    ('VOYAGER 1', 'NONE'),
+    ('WOLF 359', 'NONE'),
+    ('J RINGS', 'JUPITER_RING_PLANE'),
+])
+def test_target_body_of_a_name_that_is_not_a_body(name: str, body: str) -> None:
+    """A target name of the labels and index tables that names no body gives no target
+    body, and the name of a ring system gives its ring plane."""
+
+    assert NewHorizonsLORRI._target_body(name) == body
+
+
+def test_header_pointing_on_the_sky_gives_no_target(tmp_path: pathlib.Path) -> None:
+    """A FITS header's target name that is a pointing on the sky gives no target body,
+    and `dict` keeps the name."""
+
+    obs = read_fits(tmp_path, SPCCBTNM='RADEC=237.48,-33.76')
+    assert obs.target == 'NONE'
+    assert obs.dict['TARGET_NAME'] == 'RADEC=237.48,-33.76'
+
+
 def test_calibration_frames_have_no_target(tmp_path: pathlib.Path) -> None:
     """The label target CALIBRATION, with the header's "---", gives no target."""
 
