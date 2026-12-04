@@ -96,10 +96,17 @@ described below.
   `oops.host.is_pds3_null()`, the FITS fill -1e32, and lists or sets of those), and
   `_merge_items()` merges them by `_WINNING_SOURCE`, whose comments cite the evidence
   and the label-differences issue. Never add a rule that looks at the values of one
-  image. `dict` is the merged items plus every other key of each source without missing
-  values; `label_dict` is `Pds3Label.as_dict()` with its times as text, `header_dict` is
-  `dict()` of the primary astropy Header, and `headers` is the list of astropy Headers.
-  Nothing is reshaped for JSON.
+  image. `dict` is the merged items plus the other keys of each source without missing
+  values, where a merged item replaces a key of the same name. It leaves out the FITS
+  keywords that `_items_from_header()` converts (`_CONVERTED_KEYWORDS`: SPCSCET,
+  EXPTIME, SPCCBTNM, SPCSCLK0, STOPMET, and NAXIS2), whose values it gives only under
+  the PDS3 names START_TIME, EXPOSURE_DURATION, TARGET_NAME, and the two clock counts;
+  `_dict_items()` drops the LINES of NAXIS2, so a FITS-only read has no line count in
+  `dict`. It also leaves out the text-only keywords of `_COMMENTARY_KEYWORDS` (the
+  blank keyword, COMMENT, and HISTORY). Code that needs those keywords as the header
+  writes them reads `header_dict`. `label_dict` is `Pds3Label.as_dict()` with its times
+  as text, `header_dict` is `dict()` of the primary astropy Header, and `headers` is the
+  list of astropy Headers. Nothing is reshaped for JSON.
 - No value in `dict`, `label_dict` or `header_dict` is a `datetime`. Product labels are
   parsed with `sources=True` (`_PDS3_SOURCES`) and `_new_horizons._label_dict()` gives
   each label time as its exact `_source` text (the same approach as rms-host-cassini's
