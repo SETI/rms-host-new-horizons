@@ -99,7 +99,10 @@ These options are particular to the New Horizons host:
 ``pds3_options``
     Options for the PDS3 label parser. The host parses every label with the parser's
     strict method unless these options give another. Every LORRI label in the archive
-    parses with the strict method as it is written.
+    parses with the strict method as it is written. The host always parses a label with
+    ``sources=True``, because it gives each time as the text that the label writes,
+    but the ``_source`` keys that this option adds appear in the metadata only if these
+    options give ``sources=True``, as those that OOPS passes do.
 
 ``astrometry``
     True for an astrometry read, as described above.

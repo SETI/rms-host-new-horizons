@@ -5,7 +5,6 @@
 and the FITS header, which source wins each, and `dict`, `label_dict` and
 `header_dict`."""
 
-import datetime as dt
 import pathlib
 from typing import Any
 
@@ -61,7 +60,7 @@ def test_start_time_from_a_label_alone(tmp_path: pathlib.Path) -> None:
     """A label read alone gives its own start time, in UTC."""
 
     obs = read_label(tmp_path)
-    assert obs.dict['START_TIME'] == dt.datetime(2007, 1, 10, 5, 41, 8, 363000)
+    assert obs.dict['START_TIME'] == '2007-01-10T05:41:08.363'
 
 
 def test_exposure_from_the_header(tmp_path: pathlib.Path) -> None:
@@ -107,7 +106,7 @@ def test_times_from_the_label_when_the_header_has_no_exposure(tmp_path: pathlib.
 
     obs = read(tmp_path, fits={'EXPTIME': None}, label={'EXPOSURE_DURATION': '4.999 <s>'})
     assert obs.texp == 4.999
-    assert obs.dict['START_TIME'] == dt.datetime(2007, 1, 10, 5, 41, 8, 363000)
+    assert obs.dict['START_TIME'] == '2007-01-10T05:41:08.363'
 
 
 def test_null_label_lines(tmp_path: pathlib.Path) -> None:
@@ -230,12 +229,20 @@ def test_null_value_in_a_label_object_is_missing(tmp_path: pathlib.Path) -> None
 ##########################################################################################
 
 
-@pytest.mark.parametrize('reader', [read, read_fits, read_label])
-def test_dict_start_time_is_a_datetime(tmp_path: pathlib.Path, reader: Any) -> None:
-    """START_TIME in `dict` is a datetime whichever file is read."""
+def test_label_time_is_its_text(tmp_path: pathlib.Path) -> None:
+    """A label's time is the text that the label writes, in `dict` and `label_dict`."""
 
-    obs = reader(tmp_path)
-    assert isinstance(obs.dict['START_TIME'], dt.datetime)
+    obs = read_label(tmp_path, START_TIME='2007-010T05:41:08.363Z')
+    assert obs.dict['START_TIME'] == '2007-010T05:41:08.363Z'
+    assert obs.label_dict['START_TIME'] == '2007-010T05:41:08.363Z'
+
+
+def test_label_sources_are_kept_when_asked_for(tmp_path: pathlib.Path) -> None:
+    """pds3_options with sources=True keeps the _source keys in `label_dict`."""
+
+    obs = NewHorizonsLORRI.from_file(write_label(tmp_path / 'lor_1.lbl', 'LOR_1.FIT'),
+                                     astrometry=True, pds3_options={'sources': True})
+    assert obs.label_dict['START_TIME_source'] == '2007-01-10T05:41:08.363'
 
 
 def test_dict_start_time_of_the_header(tmp_path: pathlib.Path) -> None:
@@ -243,7 +250,7 @@ def test_dict_start_time_of_the_header(tmp_path: pathlib.Path) -> None:
     microsecond."""
 
     obs = read_fits(tmp_path)
-    assert obs.dict['START_TIME'] == dt.datetime(2007, 1, 10, 5, 41, 8, 362574)
+    assert obs.dict['START_TIME'] == '2007-01-10T05:41:08.362574'
 
 
 def test_converted_keywords_are_left_out_of_dict(tmp_path: pathlib.Path) -> None:

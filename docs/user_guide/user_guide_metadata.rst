@@ -23,7 +23,8 @@ The FITS header uses its own keywords. Where a header value has a PDS3 equivalen
 host converts it to the PDS3 name and to the form that the PDS3 label uses:
 
 - ``SPCSCET``, the middle of the exposure, less half of ``EXPTIME``, becomes
-  ``START_TIME``.
+  ``START_TIME``, written as UTC text in the form in which the PDS3 label writes it,
+  to the microsecond, such as ``2007-01-08T21:42:01.358741``.
 - ``EXPTIME`` becomes ``EXPOSURE_DURATION``.
 - ``SPCCBTNM`` becomes ``TARGET_NAME``.
 - ``SPCSCLK0`` becomes ``SPACECRAFT_CLOCK_START_COUNT``.
@@ -95,15 +96,21 @@ Four subfields hold the metadata:
 ``dict``
     The merged metadata: every item of either label read, under the PDS3 name where the
     host converts it, and under its own name otherwise, without the values that count
-    as missing. ``START_TIME`` is a :class:`datetime.datetime` in UTC, as the PDS3
-    label gives it, whichever label it came from. Where both labels have a key that the
+    as missing. A time from the PDS3 label is the text that the label writes, such as
+    ``2007-01-08T21:42:01.359``, and a ``START_TIME`` from the FITS header is written
+    as described above. Where both labels have a key that the
     host does not convert, the PDS3 label's value is kept. The blank, ``COMMENT``, and
     ``HISTORY`` cards of the FITS header are left out.
 
 ``label_dict``
     The PDS3 label as its parser gives it, as a dictionary, present only when the label
-    was read. It includes the extra keys that the parser adds beside a keyword, such as
-    ``START_TIME_fmt``, the time as the label writes it.
+    was read, except that each time is a string, the text that the label writes. It
+    includes the extra keys that the parser adds beside a time: ``START_TIME_fmt``, the
+    time as the parser formats it, ``START_TIME_day``, the days since January 1, 2000,
+    and ``START_TIME_sec``, the seconds since the start of that day. The
+    ``START_TIME_source`` keys, the text of each value, are included only if
+    ``pds3_options`` asks for them with ``sources=True`` (see
+    :doc:`user_guide_files`).
 
 ``header_dict``
     The primary FITS header as a dictionary, with each value as astropy reads it,

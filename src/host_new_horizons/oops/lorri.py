@@ -8,7 +8,6 @@ merges the two labels of each product, and the errors it raises.
 """
 
 import collections
-import datetime as dt
 import re
 import warnings
 
@@ -21,7 +20,7 @@ from filecache                import FCPath
 from pdsparser                import Pds3Label
 
 import oops
-from ._new_horizons import _NewHorizons
+from ._new_horizons import _NewHorizons, _label_dict
 
 __all__ = ['NewHorizonsLORRI']
 
@@ -56,6 +55,10 @@ _FOV_TYPES = ('fast', 'slow', 'flat')
 # The parser method of the PDS3 labels. Every current LORRI product label parses under
 # strict as it is written, so the host corrects no label text.
 _DEFAULT_PDS3_OPTIONS = {'method': 'strict'}
+
+# The PDS3 parser option that every product label is parsed with, whatever the caller's
+# options: the source text of each value, which gives each time as the label writes it
+_PDS3_SOURCES = {'sources': True}
 
 # Before 2013, the FITS headers of the first PDS delivery give a north clock angle 90
 # degrees short; pointing="fits90" adds it back for an image taken in or before this year
@@ -331,7 +334,10 @@ class NewHorizonsLORRI(oops.Host):
                 Newton's method; "flat" for a field of view without distortion.
             pds3_options (dict[str, Any], optional): Any keyword arguments and their
                 values to be passed to the :class:`~pdsparser.Pds3Label` parser. The
-                method is "strict" unless they give another.
+                method is "strict" unless they give another. The label is always read
+                with ``sources=True``, for the text of each time, but its "_source"
+                entries appear in `label_dict` and `dict` only if these options give
+                ``sources=True``, as those of :meth:`oops.host.Host.from_file` do.
             astrometry (bool, optional): True to specify that the returned Observation
                 will only be used for timing and astrometry. In this case, no data
                 arrays are read, and a PDS3 label is read without its FITS file.
@@ -393,7 +399,8 @@ class NewHorizonsLORRI(oops.Host):
               merged clock counts of the start and end of the exposure, as in
               "0030713585:49000". Each is absent where no source read gives it.
             - `label_dict`: the PDS3 label as the parser's dictionary, with the keys the
-              parser adds, if the label was read.
+              parser adds and each time as the text that the label writes, if the label
+              was read.
             - `header_dict`: the primary FITS header as a dictionary, and `headers`, the
               astropy Header of every HDU of the file, if the FITS file was read.
             - `data`: the primary image as stored, which in a raw product includes the
@@ -405,10 +412,12 @@ class NewHorizonsLORRI(oops.Host):
 
             `dict` holds every key of each source read under its own name, the label's
             where both give a key, without the values that count as missing, and the
-            merged items under their PDS3 names, with START_TIME as a
-            :class:`datetime.datetime` in UTC, as the label gives it. The FITS keywords
-            converted to those items, and the blank, COMMENT and HISTORY cards, are
-            left out.
+            merged items under their PDS3 names. Each time is UTC text: a label's time is
+            the text that the label writes, such as "2007-01-08T21:42:01.359", and the
+            START_TIME that the FITS header gives through SPCSCET and EXPTIME is written
+            in the same form to the microsecond, such as "2007-01-08T21:42:01.358741".
+            The FITS keywords converted to those items, and the blank, COMMENT and
+            HISTORY cards, are left out.
 
         Raises:
             FileNotFoundError: If the file does not exist, or if the FITS file that a
@@ -740,13 +749,13 @@ class NewHorizonsLORRI(oops.Host):
 
         options = _DEFAULT_PDS3_OPTIONS | (pds3_options or {})
         parsed = NewHorizonsLORRI._read_fileinfo(fileinfo, formats='PF',
-                                                 pds3_options=options)
+                                                 pds3_options=options | _PDS3_SOURCES)
 
         label = None
         label_path = None
         hdulist = None
         if isinstance(parsed, Pds3Label):
-            label = parsed.as_dict()
+            label = _label_dict(parsed, options)
             label_path = FCPath(parsed.filepath)
             image_path = NewHorizonsLORRI._fits_path(label, label_path)
             if astrometry:
@@ -789,6 +798,8 @@ class NewHorizonsLORRI(oops.Host):
         if label is not None:
             dict_.update(NewHorizonsLORRI._without_missing(label))
         dict_.update(NewHorizonsLORRI._dict_items(items))
+        if 'START_TIME' not in fits_items:      # the label's, as the label writes it
+            dict_['START_TIME'] = label['START_TIME']
 
         sun_state = None
         radec = None
@@ -935,14 +946,12 @@ class NewHorizonsLORRI(oops.Host):
         values = {key: dict_[key] for key in _WINNING_SOURCE
                   if key in dict_ and not NewHorizonsLORRI._is_missing(dict_[key])}
 
-        # A label gives START_TIME as a datetime, an index row as an ISO string
+        # A label and an index row give START_TIME as UTC text, the table reader as a
+        # NumPy string
         items = {}
         if 'START_TIME' in values:
-            start_time = values['START_TIME']
-            if isinstance(start_time, dt.datetime):
-                start_time = start_time.isoformat()
             items['START_TIME'] = julian.tdb_from_tai(julian.tai_from_iso(
-                str(start_time)))
+                str(values['START_TIME'])))
         if 'EXPOSURE_DURATION' in values:
             items['EXPOSURE_DURATION'] = float(values['EXPOSURE_DURATION'])
 
@@ -1035,14 +1044,13 @@ class NewHorizonsLORRI(oops.Host):
 
         Returns:
             dict[str, Any]: The items under their PDS3 names, without LINES, which the
-            label gives inside its IMAGE object. START_TIME is a naive
-            :class:`datetime.datetime` in UTC, to the microsecond, the type that the
-            label gives it.
+            label gives inside its IMAGE object. START_TIME is UTC text in the form of the
+            label's START_TIME, to the microsecond, such as "2007-01-08T21:42:01.358741".
         """
 
         dict_ = {key: value for (key, value) in items.items() if key != 'LINES'}
-        iso = julian.iso_from_tai(julian.tai_from_tdb(items['START_TIME']), digits=6)
-        dict_['START_TIME'] = dt.datetime.fromisoformat(iso)
+        tai = julian.tai_from_tdb(items['START_TIME'])
+        dict_['START_TIME'] = julian.iso_from_tai(tai, digits=6)
         return dict_
 
     @staticmethod

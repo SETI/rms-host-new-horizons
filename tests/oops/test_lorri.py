@@ -284,7 +284,7 @@ def test_default_parse_method_is_strict(tmp_path: pathlib.Path,
 
     monkeypatch.setattr(NewHorizonsLORRI, '_read_fileinfo', spy)
     NewHorizonsLORRI.from_file(write_product(tmp_path))
-    assert options[0] == {'method': 'strict'}
+    assert options[0] == {'method': 'strict', 'sources': True}
 
 
 def test_caller_parse_method(tmp_path: pathlib.Path,
@@ -302,7 +302,7 @@ def test_caller_parse_method(tmp_path: pathlib.Path,
 
     monkeypatch.setattr(NewHorizonsLORRI, '_read_fileinfo', spy)
     NewHorizonsLORRI.from_file(write_product(tmp_path), pds3_options={'method': 'fast'})
-    assert options[0] == {'method': 'fast'}
+    assert options[0] == {'method': 'fast', 'sources': True}
 
 
 @pytest.mark.parametrize(('name', 'shape'), [(SCI, (256, 256)), (ENG, (256, 257))])

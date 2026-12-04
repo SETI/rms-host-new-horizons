@@ -96,10 +96,17 @@ described below.
   `oops.host.is_pds3_null()`, the FITS fill -1e32, and lists or sets of those), and
   `_merge_items()` merges them by `_WINNING_SOURCE`, whose comments cite the evidence
   and the label-differences issue. Never add a rule that looks at the values of one
-  image. `dict` is the merged items (START_TIME as a `datetime`, the type the label
-  gives) plus every other key of each source without missing values; `label_dict` is
-  `Pds3Label.as_dict()` as it is, `header_dict` is `dict()` of the primary astropy
-  Header, and `headers` is the list of astropy Headers. Nothing is reshaped for JSON.
+  image. `dict` is the merged items plus every other key of each source without missing
+  values; `label_dict` is `Pds3Label.as_dict()` with its times as text, `header_dict` is
+  `dict()` of the primary astropy Header, and `headers` is the list of astropy Headers.
+  Nothing is reshaped for JSON.
+- No value in `dict`, `label_dict` or `header_dict` is a `datetime`. Product labels are
+  parsed with `sources=True` (`_PDS3_SOURCES`) and `_new_horizons._label_dict()` gives
+  each label time as its exact `_source` text (the same approach as rms-host-cassini's
+  `_label_dict`; the `_source` entries are dropped unless the caller's `pds3_options`
+  give `sources=True`). `dict`'s START_TIME is the label's text when the header gives
+  none, and otherwise the header's SPCSCET - EXPTIME/2 as `julian.iso_from_tai(...,
+  digits=6)`, such as "2007-01-08T21:42:01.358741".
 - The I/F calibration (`_iof_calibrations()`) is a solar-normalized `FlatCalib` from
   RSOLAR, built outside `_read()` because it needs the target's ephemeris. It is
   omitted without RSOLAR, for a zero exposure, and for a target without a registered
