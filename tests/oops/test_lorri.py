@@ -432,6 +432,21 @@ def test_missing_file(tmp_path: pathlib.Path) -> None:
     with pytest.raises(FileNotFoundError):
         NewHorizonsLORRI.from_file(tmp_path / 'a.fit')
 
+
+@pytest.mark.parametrize(('detector', 'label'), [
+    ('_detect_in_pds3', {'INSTRUMENT_HOST_NAME': {'AAA', 'BBB'},
+                         'INSTRUMENT_ID': 'LORRI'}),
+    ('_detect_in_pds3', {'INSTRUMENT_HOST_NAME': 'NEW HORIZONS',
+                         'INSTRUMENT_ID': {'AAA', 'BBB'}}),
+    ('_detect_in_index', {'INSTRUMENT_HOST_NAME': {'AAA', 'BBB'},
+                          'INSTRUMENT_ID': 'LORRI'}),
+], ids=['pds3-host', 'pds3-instrument', 'index-host'])
+def test_a_detector_declines_a_label_that_gives_a_set(detector: str,
+                                                      label: dict[str, Any]) -> None:
+    """Another mission's label may give a set where this host expects a string."""
+
+    assert getattr(NewHorizonsLORRI, detector)(label) is False
+
 ##########################################################################################
 # The observation
 ##########################################################################################
