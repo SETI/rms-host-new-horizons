@@ -631,6 +631,10 @@ class NewHorizonsLORRI(oops.Host):
                 those listed.
         """
 
+        # The keyword `filter` shadows the built-in on purpose: it is the public
+        # keyword of from_index in oops and in every host, and the built-in is not
+        # used here.
+
         NewHorizonsLORRI._check_option('fov_type', fov_type, _FOV_TYPES)
 
         if supplement is None and row_dicts is None:
