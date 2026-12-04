@@ -1306,6 +1306,12 @@ class NewHorizonsLORRI(oops.Host):
         if NewHorizonsLORRI._is_missing(rsolar) or texp == 0.:
             return []
 
+        # A body such as JUPITER_RING_PLANE has the path of its parent, not its own name
+        if isinstance(target, str):
+            try:
+                target = oops.Body.lookup(target)
+            except KeyError:        # not a body; it may still name a path
+                pass
         try:
             path = oops.Path.as_waypoint(target.path if isinstance(target, oops.Body)
                                          else target)

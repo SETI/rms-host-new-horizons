@@ -642,6 +642,17 @@ def test_iof_calibration_of_a_target_body(tmp_path: pathlib.Path,
     assert [calib.name for calib in obs.calibrations] == ['I/F']
 
 
+def test_iof_calibration_of_a_body_named_apart_from_its_path(
+        tmp_path: pathlib.Path, jupiter_path: oops.Path) -> None:
+    """A target named by a body whose path has another name, as JUPITER_RING_PLANE has
+    Jupiter's, is placed by the body's path."""
+
+    oops.Body('JUPITER_RING_PLANE', jupiter_path, oops.Frame.J2000)
+    obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit'),
+                                            target='JUPITER_RING_PLANE'))
+    assert [calib.name for calib in obs.calibrations] == ['I/F']
+
+
 def test_iof_calibration_at_the_cadence_override(tmp_path: pathlib.Path,
                                                  sun_path: oops.Path) -> None:
     """The target's distance is taken at the middle of a cadence override."""
