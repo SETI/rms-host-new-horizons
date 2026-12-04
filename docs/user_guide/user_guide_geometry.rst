@@ -21,6 +21,10 @@ axis, while OOPS expects it along +*z*. The host therefore registers the SPICE f
 ``NH_LORRI_FLIPPED`` and defines the camera frame ``NH_LORRI`` from it, with its *y*
 and *z* axes reversed. The ``spice_to_frame`` subfield holds that rotation.
 
+The C kernels give the pointing of images taken through 2019, apart from a few short
+gaps. Images taken in 2020 and 2021 have no pointing from the C kernels, because no C
+kernel covers those years (see :doc:`user_guide_setup`).
+
 The host does not check that the C kernels hold the pointing of an image. An image
 without pointing still gives a Snapshot, and its frame raises the SPICE error, such as
 ``SPICE(NOFRAMECONNECT)``, when it is used.

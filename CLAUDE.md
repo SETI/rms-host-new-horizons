@@ -71,7 +71,11 @@ described below.
   import of `host_new_horizons.oops` out of `host_new_horizons/__init__.py`.
 - `_NewHorizons` is never instantiated; all its state lives in class attributes. Its
   `initialize()` furnishes every kernel through spicedb at once, for the whole period
-  `START_TIME` to `STOP_TIME`, or a metakernel instead. `NewHorizonsLORRI.initialize()`
+  `START_TIME` to `STOP_TIME`, or a metakernel instead. The database lists C kernels
+  only through 2015, so the reconstructed C kernels of 2016-2019 come from the fixed table
+  `_UNLISTED_CKS` (furnished after the database's, whatever `asof`, and not with a
+  metakernel) until the database is replaced; nothing covers 2020-2021.
+  `NewHorizonsLORRI.initialize()`
   (keywords `asof` and `meta` only) calls it, builds the FOVs, and registers the camera
   frame `NH_LORRI`, a `Cmatrix` that flips the y and z axes of the SPICE frame
   registered as `NH_LORRI_FLIPPED`. It is idempotent, and `from_file()` and

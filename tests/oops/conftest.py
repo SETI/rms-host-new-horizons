@@ -167,7 +167,8 @@ class FakeSpiceDB:
 
 
 _SPICEDB_FUNCTIONS = ('open_db', 'close_db', 'furnish_lsk', 'furnish_pck', 'furnish_inst',
-                      'furnish_spk', 'furnish_ck', 'furnish_by_metafile')
+                      'furnish_spk', 'furnish_ck', 'furnish_kernels',
+                      'furnish_by_metafile')
 
 
 class FakeSpiceFrame(oops.Frame):

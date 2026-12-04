@@ -18,6 +18,28 @@ import oops
 from oops.body import Body
 from pdsparser import Pds3Label
 
+# The reconstructed C kernels of 2016 through 2019, in New-Horizons/CK-reconstructed/
+# under the SPICE resources directory, each with the start and stop of its coverage of the
+# spacecraft, -98000, from ckcov with the clock kernel that the database selects. The
+# SPICE database lists the C kernels only through 2015, and it is never changed, so
+# without this table no image taken later has pointing. The table goes when the kernel
+# database is replaced. No C kernel covers 2020 or 2021. The files are listed by start
+# time, so that a later one is furnished after, and takes precedence over, an earlier one
+# that it overlaps. No release date is known for them, so the asof date of initialize()
+# never leaves one out.
+_UNLISTED_CK_DIRECTORY = 'New-Horizons/CK-reconstructed/'
+_UNLISTED_CKS = (
+    ('merged_nhpc_2016_v003.bc', '2015-12-31T23:59:38.970', '2016-12-29T22:41:23.342'),
+    ('merged_nhpc_2017_v014.bc', '2017-01-07T08:44:56.350', '2017-12-19T07:44:41.707'),
+    ('merged_nhpc_2018_v100.bc', '2018-06-05T00:09:43.880', '2019-01-01T00:00:00.096'),
+    ('merged_nhpc_2019_v018.bc', '2018-12-31T23:59:59.096', '2019-12-30T11:10:22.471'),
+)
+
+# The kernel set name and load priority given to the C kernels of the table; the priority
+# is that of NH-CK-RECONSTRUCTED in the SPICE database
+_UNLISTED_CK_NAME = 'NH-CK-RECONSTRUCTED-UNLISTED'
+_UNLISTED_CK_PRIORITY = 100
+
 
 class _NewHorizons:
     """An instance-free class to hold New Horizons-specific parameters.
@@ -54,14 +76,18 @@ class _NewHorizons:
         spicedb database: the leap seconds, the PC kernels of :attr:`PCK_BODIES`, the
         instrument, frame and clock kernels of the spacecraft, its predicted and
         reconstructed SP kernels, and its C kernels, each for the whole period from
-        :attr:`START_TIME` to :attr:`STOP_TIME`. After the first call, later calls to
-        this function are ignored.
+        :attr:`START_TIME` to :attr:`STOP_TIME`. The reconstructed C kernels of 2016
+        through 2019, which the database does not list, are furnished after its C
+        kernels, from the fixed table `_UNLISTED_CKS`. After the first call, later calls
+        to this function are ignored.
 
         Parameters:
             asof (str, optional): Only use SPICE kernels that existed before this date;
-                None to ignore.
+                None to ignore. The C kernels of `_UNLISTED_CKS` are the exception:
+                neither the table nor the SPICE database gives them a release date, so
+                they are furnished whatever the date.
             meta (str, optional): The name of a metakernel to furnish instead of the
-                kernels selected from the database.
+                kernels selected from the database and those of `_UNLISTED_CKS`.
         """
 
         if _NewHorizons.initialized:
@@ -82,6 +108,7 @@ class _NewHorizons:
                 spicedb.furnish_spk(sc, time=time, name='NH-SPK-RECONSTRUCTED%',
                                     asof=asof)
                 spicedb.furnish_ck(sc, time=time, asof=asof)
+                spicedb.furnish_kernels(_unlisted_kernels())
             else:
                 spicedb.furnish_by_metafile(meta, time=time, asof=asof)
         finally:
@@ -99,6 +126,22 @@ class _NewHorizons:
         """
 
         _NewHorizons.initialized = False
+
+
+def _unlisted_kernels():
+    """The reconstructed C kernels that the SPICE database does not list.
+
+    Returns:
+        list[KernelInfo]: One for each entry of `_UNLISTED_CKS`, in table order, named for
+        its file in `_UNLISTED_CK_DIRECTORY`, which spicedb resolves against the root of
+        the SPICE resources, as it does every file named in the SPICE database.
+    """
+
+    return [spicedb.KernelInfo([_UNLISTED_CK_NAME, None, 'CK',
+                                _UNLISTED_CK_DIRECTORY + name, start, stop, None,
+                                _NewHorizons.SPACECRAFT_ID, _UNLISTED_CK_PRIORITY,
+                                None])
+            for (name, start, stop) in _UNLISTED_CKS]
 
 
 # The parts of the source text of a PDS3 sequence or set: a quoted string, a delimiter,

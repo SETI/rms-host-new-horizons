@@ -42,6 +42,14 @@ of the Jupiter and Pluto systems, the spacecraft's instrument, frame, and clock 
 its predicted and reconstructed ephemerides, and its C kernels. A metakernel can be
 furnished in their place (see below). Importing the package loads no kernels.
 
+The C kernels give the pointing of the spacecraft, and the database lists them only
+through 2015. The host therefore also loads the reconstructed C kernels of 2016 through
+2019 from fixed names in the ``New-Horizons/CK-reconstructed`` directory of
+``SPICE_PATH``: ``merged_nhpc_2016_v003.bc``, ``merged_nhpc_2017_v014.bc``,
+``merged_nhpc_2018_v100.bc``, and ``merged_nhpc_2019_v018.bc``. They are loaded after
+the C kernels of the database. No C kernel covers 2020 or 2021, so images taken in those
+years have no pointing from the C kernels (see :doc:`user_guide_geometry`).
+
 Registering the host
 ====================
 
@@ -75,6 +83,9 @@ first image:
    from host_new_horizons import NewHorizonsLORRI
 
    NewHorizonsLORRI.initialize(asof='2020-01-01')
+
+The C kernels of 2016 through 2019 have no release date, so they are loaded whatever the
+date. A metakernel replaces them, together with the kernels chosen from the database.
 
 Later calls to :meth:`~host_new_horizons.oops.lorri.NewHorizonsLORRI.initialize` leave
 the first call's definitions and kernels as they are.
