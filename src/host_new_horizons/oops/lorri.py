@@ -1448,12 +1448,13 @@ class NewHorizonsLORRI(oops.Host):
 
         Parameters:
             asof (str, optional): Only use SPICE kernels that existed before this date;
-                None to ignore. The reconstructed C kernels of 2016 through 2019, which
-                the database does not list, have no release date, so they are furnished
-                whatever the date.
+                None to ignore. The kernels of the spacecraft that the database does not
+                list, the reconstructed C kernels of 2016 through 2019 and two SP
+                kernels of the years after the Pluto flyby, have no release date, so
+                they are furnished whatever the date.
             meta (str, optional): The name of a metakernel to furnish instead of the
-                kernels selected from the database and the C kernels of 2016 through
-                2019.
+                kernels selected from the database and the kernels of the spacecraft
+                that it does not list.
         """
 
         if NewHorizonsLORRI._initialized:

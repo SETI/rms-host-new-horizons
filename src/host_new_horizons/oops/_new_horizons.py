@@ -18,27 +18,54 @@ import oops
 from oops.body import Body
 from pdsparser import Pds3Label
 
-# The reconstructed C kernels of 2016 through 2019, in New-Horizons/CK-reconstructed/
-# under the SPICE resources directory, each with the start and stop of its coverage of the
-# spacecraft, -98000, from ckcov with the clock kernel that the database selects. The
-# SPICE database lists the C kernels only through 2015, and it is never changed, so
-# without this table no image taken later has pointing. The table goes when the kernel
-# database is replaced. No C kernel covers 2020 or 2021. The files are listed by start
-# time, so that a later one is furnished after, and takes precedence over, an earlier one
-# that it overlaps. No release date is known for them, so the asof date of initialize()
-# never leaves one out.
-_UNLISTED_CK_DIRECTORY = 'New-Horizons/CK-reconstructed/'
-_UNLISTED_CKS = (
-    ('merged_nhpc_2016_v003.bc', '2015-12-31T23:59:38.970', '2016-12-29T22:41:23.342'),
-    ('merged_nhpc_2017_v014.bc', '2017-01-07T08:44:56.350', '2017-12-19T07:44:41.707'),
-    ('merged_nhpc_2018_v100.bc', '2018-06-05T00:09:43.880', '2019-01-01T00:00:00.096'),
-    ('merged_nhpc_2019_v018.bc', '2018-12-31T23:59:59.096', '2019-12-30T11:10:22.471'),
-)
+# The kinds of kernel in _UNLISTED_KERNELS: the kernel type, the kernel set name, the load
+# priority, which is that of the set of the same name without "-UNLISTED" in the SPICE
+# database, and the directory of the files under the SPICE resources directory
+_RECONSTRUCTED_CK  = ('CK',  'NH-CK-RECONSTRUCTED-UNLISTED',  100,
+                      'New-Horizons/CK-reconstructed/')
+_PREDICTED_SPK     = ('SPK', 'NH-SPK-PREDICTED-UNLISTED',      50,
+                      'New-Horizons/SPK-predicted/')
+_RECONSTRUCTED_SPK = ('SPK', 'NH-SPK-RECONSTRUCTED-UNLISTED', 100,
+                      'New-Horizons/SPK-reconstructed/')
 
-# The kernel set name and load priority given to the C kernels of the table; the priority
-# is that of NH-CK-RECONSTRUCTED in the SPICE database
-_UNLISTED_CK_NAME = 'NH-CK-RECONSTRUCTED-UNLISTED'
-_UNLISTED_CK_PRIORITY = 100
+# The kernels of the spacecraft that the SPICE database does not list, each with its kind
+# and the start and stop of its coverage of the spacecraft: of -98000 from ckcov, with the
+# clock kernel that the database selects, for a C kernel, and of -98 from spkcov for an SP
+# kernel. The database is never changed, so the table goes when it is replaced. Every file
+# is furnished after the database's kernels of its type, and after the files of its type
+# above it in the table, so that it takes precedence over them where they overlap. No
+# release date is known for any of them, so the asof date of initialize() never leaves
+# one out.
+#
+# The database lists the C kernels only through 2015, so without the reconstructed C
+# kernels of 2016 through 2019 no image taken later has pointing. They are listed by
+# start time, so that a later one takes precedence over an earlier one that it overlaps.
+# No C kernel covers 2020 or 2021.
+#
+# After 2015 September 27, where its reconstructed SP kernel of the Pluto flyby ends, the
+# database lists only predicted SP kernels of the spacecraft. The last of them ends in
+# 2019 August, and near the flyby of Arrokoth it gives the position relative to an
+# Arrokoth ephemeris that the database does not list. The predicted SP kernel of the
+# table, made after the flyby, covers 2019 February 7 onward, and the reconstructed one
+# covers 2015 September 27 through 2019 February 14 and is furnished last, so that it
+# takes precedence over the predicted one where both cover a time. Both also give the
+# positions of the planets and of Arrokoth, and the reconstructed one those of Pluto's
+# moons, for the times they cover; these take precedence over the planetary SP kernels,
+# as those of the database's reconstructed SP kernels do.
+_UNLISTED_KERNELS = (
+    (_RECONSTRUCTED_CK,  'merged_nhpc_2016_v003.bc',
+     '2015-12-31T23:59:38.970', '2016-12-29T22:41:23.342'),
+    (_RECONSTRUCTED_CK,  'merged_nhpc_2017_v014.bc',
+     '2017-01-07T08:44:56.350', '2017-12-19T07:44:41.707'),
+    (_RECONSTRUCTED_CK,  'merged_nhpc_2018_v100.bc',
+     '2018-06-05T00:09:43.880', '2019-01-01T00:00:00.096'),
+    (_RECONSTRUCTED_CK,  'merged_nhpc_2019_v018.bc',
+     '2018-12-31T23:59:59.096', '2019-12-30T11:10:22.471'),
+    (_PREDICTED_SPK,     'nh_pred_alleph_od151.bsp',
+     '2019-02-07T00:00:00.000', '2026-01-01T11:58:50.816'),
+    (_RECONSTRUCTED_SPK, 'nh_recon_arrokoth_od147_v01.bsp',
+     '2015-09-27T06:12:36.000', '2019-02-14T21:52:31.000'),
+)
 
 
 class _NewHorizons:
@@ -76,18 +103,21 @@ class _NewHorizons:
         spicedb database: the leap seconds, the PC kernels of :attr:`PCK_BODIES`, the
         instrument, frame and clock kernels of the spacecraft, its predicted and
         reconstructed SP kernels, and its C kernels, each for the whole period from
-        :attr:`START_TIME` to :attr:`STOP_TIME`. The reconstructed C kernels of 2016
-        through 2019, which the database does not list, are furnished after its C
-        kernels, from the fixed table `_UNLISTED_CKS`. After the first call, later calls
-        to this function are ignored.
+        :attr:`START_TIME` to :attr:`STOP_TIME`. The kernels of the spacecraft that the
+        database does not list, the reconstructed C kernels of 2016 through 2019 and an
+        SP kernel each of the reconstructed and the predicted positions after the Pluto
+        flyby, come from the fixed table `_UNLISTED_KERNELS` and are furnished after the
+        database's kernels, so that each takes precedence over the database's kernels of
+        its type where they overlap. After the first call, later calls to this function
+        are ignored.
 
         Parameters:
             asof (str, optional): Only use SPICE kernels that existed before this date;
-                None to ignore. The C kernels of `_UNLISTED_CKS` are the exception:
+                None to ignore. The kernels of `_UNLISTED_KERNELS` are the exception:
                 neither the table nor the SPICE database gives them a release date, so
                 they are furnished whatever the date.
             meta (str, optional): The name of a metakernel to furnish instead of the
-                kernels selected from the database and those of `_UNLISTED_CKS`.
+                kernels selected from the database and those of `_UNLISTED_KERNELS`.
         """
 
         if _NewHorizons.initialized:
@@ -129,19 +159,19 @@ class _NewHorizons:
 
 
 def _unlisted_kernels():
-    """The reconstructed C kernels that the SPICE database does not list.
+    """The kernels of the spacecraft that the SPICE database does not list.
 
     Returns:
-        list[KernelInfo]: One for each entry of `_UNLISTED_CKS`, in table order, named for
-        its file in `_UNLISTED_CK_DIRECTORY`, which spicedb resolves against the root of
-        the SPICE resources, as it does every file named in the SPICE database.
+        list[KernelInfo]: One for each entry of `_UNLISTED_KERNELS`, in table order, with
+        the kernel type, kernel set name and load priority of its kind, and named for its
+        file in the directory of its kind, which spicedb resolves against the root of the
+        SPICE resources, as it does every file named in the SPICE database.
     """
 
-    return [spicedb.KernelInfo([_UNLISTED_CK_NAME, None, 'CK',
-                                _UNLISTED_CK_DIRECTORY + name, start, stop, None,
-                                _NewHorizons.SPACECRAFT_ID, _UNLISTED_CK_PRIORITY,
-                                None])
-            for (name, start, stop) in _UNLISTED_CKS]
+    return [spicedb.KernelInfo([name, None, kernel_type, directory + file, start, stop,
+                                None, _NewHorizons.SPACECRAFT_ID, priority, None])
+            for ((kernel_type, name, priority, directory), file, start, stop)
+            in _UNLISTED_KERNELS]
 
 
 # The parts of the source text of a PDS3 sequence or set: a quoted string, a delimiter,

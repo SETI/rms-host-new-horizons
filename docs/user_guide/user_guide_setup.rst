@@ -50,6 +50,21 @@ through 2015. The host therefore also loads the reconstructed C kernels of 2016 
 the C kernels of the database. No C kernel covers 2020 or 2021, so images taken in those
 years have no pointing from the C kernels (see :doc:`user_guide_geometry`).
 
+The ephemerides give the position of the spacecraft. After 2015 September 27 the
+database lists only predicted ephemerides, which end in 2019 August, and near the flyby
+of Arrokoth they give the position only relative to Arrokoth, whose own ephemeris the
+database does not list. The host therefore also loads two ephemerides from fixed names
+in ``SPICE_PATH``: the predicted ephemeris from 2019 February 7 on,
+``New-Horizons/SPK-predicted/nh_pred_alleph_od151.bsp``, and then the reconstructed
+ephemeris of 2015 September 27 through 2019 February 14,
+``New-Horizons/SPK-reconstructed/nh_recon_arrokoth_od147_v01.bsp``. They are loaded after
+the ephemerides of the database, so that each takes precedence over those for the times
+it covers, and the reconstructed one also takes precedence over the predicted one in the
+week that both cover. Together with the database, they give the position of the
+spacecraft for the whole mission. Both files also give the positions of the planets and
+of Arrokoth, and the reconstructed one those of Pluto's moons, and these take precedence
+over the planetary ephemerides for the times they cover.
+
 Registering the host
 ====================
 
@@ -84,8 +99,9 @@ first image:
 
    NewHorizonsLORRI.initialize(asof='2020-01-01')
 
-The C kernels of 2016 through 2019 have no release date, so they are loaded whatever the
-date. A metakernel replaces them, together with the kernels chosen from the database.
+The C kernels and ephemerides that the host loads from fixed names have no release date,
+so they are loaded whatever the date. A metakernel replaces them, together with the
+kernels chosen from the database.
 
 Later calls to :meth:`~host_new_horizons.oops.lorri.NewHorizonsLORRI.initialize` leave
 the first call's definitions and kernels as they are.

@@ -31,6 +31,10 @@ The host does not check that the C kernels hold the pointing of an image. An ima
 without pointing still gives a Snapshot, and its frame raises the SPICE error, such as
 ``SPICE(NOFRAMECONNECT)``, when it is used.
 
+The spacecraft's position comes from the ephemerides, which give it for the whole
+mission (see :doc:`user_guide_setup`). With a metakernel, the position likewise covers
+whatever its ephemerides cover.
+
 The pointing can also come from the FITS header, with the ``pointing`` option (see
 :doc:`user_guide_files`), and the spacecraft's position likewise with the ``geom``
 option. A caller that has better pointing can pass it with the ``frame`` override, for
