@@ -98,8 +98,8 @@ These options are particular to the New Horizons host:
 
 ``pds3_options``
     Options for the PDS3 label parser. The host parses every label with the parser's
-    strict method unless these options give another. Every LORRI label in the archive
-    parses with the strict method as it is written. The host always parses a label with
+    strict method unless these options give another. The strict
+    method parses a LORRI label as it is written. The host always parses a label with
     ``sources=True``, because it gives each time as the text that the label writes,
     but the ``_source`` keys that this option adds appear in the metadata only if these
     options give ``sources=True``, as those that OOPS passes do.
@@ -110,12 +110,15 @@ These options are particular to the New Horizons host:
     again with these options, so one parsed with other options, such as
     ``first_suffix=False`` for a label that repeats a time keyword, can fail too.
 
-``astrometry``
-    True for an astrometry read, as described above.
-
 ``select``
     Chooses among the observations of the file, which holds one. None, the default, and
-    0 return that observation, and a slice returns a tuple of it.
+    0 return that observation, and a slice returns a tuple of it. A name, or a tuple of
+    indexes, slices, and names, is accepted as :meth:`oops.host.Host.from_file` accepts
+    one, but the host gives its observation no name, so a name raises
+    :exc:`~oops.OopsValueError`.
+
+``astrometry``
+    True for an astrometry read, as described above.
 
 The standard OOPS overrides, ``target``, ``lightsource``, ``path``, ``frame``,
 ``cadence``, ``fov``, ``calibrations``, ``timeshift``, ``navigation``, ``tracker``, and

@@ -29,7 +29,7 @@ passes the iterator to ``list()``:
 The index and its supplement
 ============================
 
-The metadata tree of the Ring-Moon Systems Node holdings has, for each LORRI volume, a
+The metadata tree of the Ring-Moon Systems Node has, for each LORRI volume, a
 PDS3 index, such as ``NHJULO_2001_index.lbl``, with one row per image, and a
 supplemental index, ``NHJULO_2001_supplemental_index.lbl``, whose rows give further
 values for the same images. :meth:`~host_new_horizons.oops.lorri.NewHorizonsLORRI.from_index`
@@ -70,17 +70,22 @@ Other arguments
     supplement row, as a list or any other iterable. The host then reads neither table,
     and ``supplement`` and ``label`` are ignored.
 
-``filter``
-    A dictionary of column names and the values to keep. A row is kept when each column
-    equals its value, is one of a set of values, or falls in a range given as a tuple of
-    two values.
+``fov_type``
+    ``"fast"``, ``"slow"``, or ``"flat"``, as for
+    :meth:`~host_new_horizons.oops.lorri.NewHorizonsLORRI.from_file`, applied to every
+    row.
 
 ``pds3_options``
     Options for the PDS3 label parser. The index's label is parsed with all of them, and
     the supplement's label with the method alone. The tables' labels are parsed as they
     are written, with the strict method unless the options give another.
 
-``fov_type``, ``select``, and the standard overrides
+``filter``
+    A dictionary of column names and the values to keep. A row is kept when each column
+    equals its value, is one of a set of values, or falls in a range given as a tuple of
+    two values.
+
+``select`` and the standard overrides
     The same as for :meth:`~host_new_horizons.oops.lorri.NewHorizonsLORRI.from_file`,
     applied to every row.
 
@@ -93,7 +98,7 @@ What one row gives
 Each row gives a :class:`~oops.observation.Snapshot` without ``data``, built from the
 row's values as the tables give them:
 
-- The exposure starts at ``START_TIME`` and lasts ``EXPOSURE_DURATION``. A row whose
+- The exposure starts at ``START_TIME`` and lasts ``EXPOSURE_DURATION``, in seconds. A row whose
   exposure is zero gives a Snapshot whose exposure is zero.
 - The field of view is that of ``BINNING_MODE``, ``1X1`` or ``4X4``, read in either
   case; the supplement writes it in lower case.
@@ -121,6 +126,10 @@ Its subfields are:
     of the archive; a caller that wants a file joins it with its own copy or URL of that
     directory. Reading an index opens no image or label file, so a row has no
     ``image_url``, ``image_abspath``, ``label_url``, or ``label_abspath``.
+
+``host``, ``instrument``, and ``spice_kernels``
+    The same as for an image (see :doc:`user_guide_metadata`), except that the C kernels
+    are left out of ``spice_kernels`` only if a ``frame`` override is given.
 
 ``spacecraft_clock_start_count`` and ``spacecraft_clock_stop_count``
     The clock counts as the row gives them, with the index's partition.

@@ -9,8 +9,8 @@ LORRI images and the Ring-Moon Systems Node metadata indexes through the `oops.H
 
 ## Standards
 
-Tooling and conventions follow **rms-polymath**. `.claude/rules/*.md`, which were copied from
-it, are the authoritative coding, testing, documentation, dependency and environment
+Tooling and conventions follow **rms-polymath**. `.claude/rules/*.md`, which come from it,
+are the authoritative coding, testing, documentation, dependency and environment
 standards. The repo layout, CI and scripts come from `rms-devenv/repo_template`, adapted as
 rms-polymath adapted them, by way of `rms-host-cassini` and `rms-host-galileo`. Model
 changes to packaging, CI or scripts on rms-polymath's `pyproject.toml`, `.flake8`,
@@ -47,8 +47,8 @@ described below.
 - `docs/conf.py` resolves the short class names in docstrings (`FCPath`, `Observation`,
   ...) through intersphinx with `_SHORT_NAMES`. Add a name there when a nitpicky build
   reports a class from another RMS package.
-- Coverage must stay at or above 65% (`fail_under` in `pyproject.toml`, and the project and
-  patch targets in `codecov.yml`); it is at 100%. The ubuntu / Python 3.13 CI job uploads
+- Coverage must stay at 100% (`fail_under` in `pyproject.toml`, and the project and patch
+  targets in `codecov.yml`). The ubuntu / Python 3.13 CI job uploads
   to Codecov and fails if the upload fails. The upload authenticates through GitHub OIDC
   (`use_oidc`), so it needs no `CODECOV_TOKEN` secret.
 - Tests never touch SPICE kernels or spicedb. `tests/oops/conftest.py` replaces them with
@@ -98,8 +98,8 @@ described below.
 - What `from_file()` reads: a FITS input reads the FITS file alone; a label input reads
   the label and the FITS file its `^IMAGE` names, written in the case of the label's own
   name (`_fits_path()`), except that an astrometry read of a label reads the label
-  alone. Labels are parsed with the strict method (`_DEFAULT_PDS3_OPTIONS`), which
-  every current LORRI label passes as written, so the host keeps
+  alone. Labels are parsed with the strict method (`_DEFAULT_PDS3_OPTIONS`), which a
+  LORRI label passes as written, so the host keeps
   `oops.Host._correct_label_text()` as it is. There is no parser fallback.
 - The metadata come from every source read. `_items_from_pds3()` (labels and index
   rows), `_items_from_label()` and `_items_from_header()` give each source's items
@@ -141,7 +141,13 @@ described below.
   `row_dicts` is given). The method returns a generator expression after the call-time
   work, so argument and label errors are raised at the call.
 - `select` goes through `oops.Host._apply_select()` on the one-item tuple
-  (`_selected()`); None returns the observation itself.
+  (`_selected()`), which accepts an int, slice, str or tuple of these; None returns the
+  observation itself. The host gives its observation no name, so a name raises
+  `OopsValueError`.
+- Every observation carries the subfields `host` ("New Horizons"), `instrument` ("LORRI")
+  and `spice_kernels` (`_NewHorizons.used_kernels()`, which leaves out the C kernels when
+  the pointing does not come from them: a `frame` override, or `pointing` other than
+  "spice"), set in `_insert_common_subfields()`.
 - Running anything needs SPICE kernels through `spicedb` (`SPICE_PATH`, or
   `$OOPS_RESOURCES/SPICE`, plus `SPICE_SQLITE_DB_NAME`). `spicedb` currently ships inside
   rms-oops.

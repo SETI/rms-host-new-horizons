@@ -30,7 +30,8 @@ Reading an image file
 
 :exc:`~oops.OopsValueError`
     ``geom``, ``pointing``, or ``fov_type`` is not one of its values; ``geom`` or
-    ``pointing`` asks for the FITS header in an astrometry read of a PDS3 label; or
+    ``pointing`` asks for the FITS header in an astrometry read of a PDS3 label;
+    ``select`` is a name, which the one observation of an image does not have; or
     ``pds3_options`` holds an option that the parser does not accept.
 
 :exc:`~oops.OopsIndexError`
@@ -77,6 +78,12 @@ the rows before it, and ends there:
 
 :exc:`FileNotFoundError`
     A table file does not exist, which the iteration finds when it starts.
+
+:exc:`~oops.OopsValueError`
+    ``select`` is a name, which the one observation of a row does not have.
+
+:exc:`~oops.OopsIndexError`
+    ``select`` is an index other than 0 or -1.
 
 :exc:`KeyError`
     A row lacks a column that the Snapshot needs, or a column that ``filter`` names.

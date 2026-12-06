@@ -109,6 +109,17 @@ first image:
 
    NewHorizonsLORRI.initialize(asof='2020-01-01')
 
+``initialize`` takes two keywords, both optional and keyword-only:
+
+``asof``
+    A date, in ISO form. Only SPICE kernels that existed before it are chosen from the
+    database. The default, None, ignores the release dates.
+
+``meta``
+    The name of a metakernel. It is furnished in place of the kernels chosen from the
+    database and the ones that the host loads from fixed names. The default, None,
+    furnishes the host's own kernels.
+
 The C kernels and ephemerides that the host loads from fixed names have no release date,
 so they are loaded whatever the date. A metakernel replaces them, together with the
 kernels chosen from the database.

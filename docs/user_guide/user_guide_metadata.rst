@@ -25,7 +25,7 @@ host converts it to the PDS3 name and to the form that the PDS3 label uses:
 - ``SPCSCET``, the middle of the exposure, less half of ``EXPTIME``, becomes
   ``START_TIME``, written as UTC text in the form in which the PDS3 label writes it,
   to the microsecond, such as ``2007-01-08T21:42:01.358741``.
-- ``EXPTIME`` becomes ``EXPOSURE_DURATION``.
+- ``EXPTIME`` becomes ``EXPOSURE_DURATION``, in seconds.
 - ``SPCCBTNM`` becomes ``TARGET_NAME``.
 - ``SPCSCLK0`` becomes ``SPACECRAFT_CLOCK_START_COUNT``.
 - ``STOPMET``, a count of seconds, becomes ``SPACECRAFT_CLOCK_STOP_COUNT``, written as
@@ -34,7 +34,8 @@ host converts it to the PDS3 name and to the form that the PDS3 label uses:
   ``LINES`` of its ``IMAGE`` object.
 
 A converted value appears in the merged metadata only under its PDS3 name, and the
-original keyword stays in ``header_dict``. A header keyword that has no PDS3 equivalent keeps its own name.
+original keyword stays in ``header_dict``. A header keyword that has no PDS3 equivalent
+keeps its own name.
 
 Where only one label gives an item, its value is used. Where both give it and agree,
 that value is used. Where both give it and disagree, the item always takes its value
@@ -50,8 +51,8 @@ from the same label, for every image:
      - FITS header
      - The label gives the start time rounded to the millisecond. The header's start
        agrees to 0.0001 ms with the time of the label's own clock count. On an image
-       taken while the spacecraft was spinning, the rounding can move the pointing by
-       as much as 48.7 pixels.
+       taken while the spacecraft was spinning, the rounding can move the pointing by tens
+       of pixels.
    * - ``EXPOSURE_DURATION``
      - FITS header
      - The two differ only in the last binary digit, and the header's value keeps the
@@ -67,7 +68,7 @@ from the same label, for every image:
        ``RADEC=270.66,-14.63=P4`` for Kerberos.
    * - ``SPACECRAFT_CLOCK_START_COUNT`` and ``SPACECRAFT_CLOCK_STOP_COUNT``
      - PDS3 label
-     - The two agree on every product.
+     - The two agree with the header's counts.
 
 If the chosen label lacks a value for an item, the other label's value is used.
 
@@ -94,7 +95,7 @@ The dictionaries
 Four subfields hold the metadata:
 
 ``dict``
-    The merged metadata: every item of either label read, under the PDS3 name where the
+    The merged metadata, with ``EXPOSURE_DURATION`` in seconds: every item of either label read, under the PDS3 name where the
     host converts it, and under its own name otherwise, without the values that count
     as missing. A time from the PDS3 label is the text that the label writes, such as
     ``2007-01-08T21:42:01.359``, and a ``START_TIME`` from the FITS header is written
@@ -104,7 +105,8 @@ Four subfields hold the metadata:
 
 ``label_dict``
     The PDS3 label as its parser gives it, as a dictionary, present only when the label
-    was read, except that each time is a string, the text that the label writes. It
+    was read, except that each time is a string, the text that the label writes, and
+    that the parser's ``END`` entry, which has no value, is left out. It
     includes the extra keys that the parser adds beside a time: ``START_TIME_fmt``, the
     time as the parser formats it, ``START_TIME_day``, the days since January 1, 2000,
     and ``START_TIME_sec``, the seconds since the start of that day. The
@@ -132,6 +134,13 @@ read is absent.
 
    * - Subfield
      - Contents
+   * - ``host``, ``instrument``
+     - ``"New Horizons"`` and ``"LORRI"``.
+   * - ``spice_kernels``
+     - The basenames of the furnished SPICE kernels that apply to the image: those of the
+       spacecraft, of the LORRI instrument, and of the bodies, that cover the time of the
+       exposure. The C kernels are left out if a ``frame`` override is given or
+       ``pointing`` is not ``"spice"``, because the pointing then does not come from them.
    * - ``spacecraft_clock_start_count``, ``spacecraft_clock_stop_count``
      - ``SPACECRAFT_CLOCK_START_COUNT`` and ``SPACECRAFT_CLOCK_STOP_COUNT``, described
        below.
@@ -156,4 +165,4 @@ the start and the end of the exposure, written as the PDS3 label writes them,
 ``SSSSSSSSSS:TTTTT``, such as ``0030713585:49000``: ten digits of whole seconds and five
 of the ticks of 1/50000 s. From the FITS header, the start count is ``SPCSCLK0``, and
 the stop count is ``STOPMET``, a number of seconds, rounded to the nearest tick and
-written in the same form. The two give the same counts on every product.
+written in the same form. The two give the same counts.
