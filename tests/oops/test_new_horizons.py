@@ -18,11 +18,14 @@ MISSION = ('2006-01-19', '2022-01-01')
 # The kernels of the spacecraft that the SPICE database does not list, by type and file,
 # in load order: the reconstructed SP kernels after the predicted one
 UNLISTED_KERNELS = [
+    ('SCLK', 'New-Horizons/SCLK/new_horizons_3381.tsc'),
     ('CK',  'New-Horizons/CK-reconstructed/merged_nhpc_2016_v003.bc'),
     ('CK',  'New-Horizons/CK-reconstructed/merged_nhpc_2017_v014.bc'),
     ('CK',  'New-Horizons/CK-reconstructed/merged_nhpc_2018_v100.bc'),
-    ('CK',  'New-Horizons/CK-reconstructed/merged_nhpc_2019_v018.bc'),
-    ('SPK', 'New-Horizons/SPK-predicted/nh_pred_alleph_od151.bsp'),
+    ('CK',  'New-Horizons/CK-reconstructed/merged_nhpc_2019_v029.bc'),
+    ('CK',  'New-Horizons/CK-reconstructed/merged_nhpc_2020_v016.bc'),
+    ('CK',  'New-Horizons/CK-reconstructed/merged_nhpc_2021_v010.bc'),
+    ('SPK', 'New-Horizons/SPK-predicted/nh_pred_alleph_od164.bsp'),
     ('SPK', 'New-Horizons/SPK-reconstructed/nh_recon_od077_v01.bsp'),
     ('SPK', 'New-Horizons/SPK-reconstructed/nh_recon_od117_v01.bsp'),
     ('SPK', 'New-Horizons/SPK-reconstructed/nh_recon_arrokoth_od147_v01.bsp'),
@@ -55,7 +58,7 @@ def test_initialize_defines_the_spacecraft_path(fake_spice: FakeSpice) -> None:
 
 def test_initialize_furnishes_the_database_kernels(fake_spicedb: FakeSpiceDB) -> None:
     """The database kernels are furnished for the whole mission, as of the given date,
-    and the kernels it does not list after its own."""
+    without its clock kernel, and the kernels it does not list after its own."""
 
     _NewHorizons.initialize(asof='2020-01-01')
     asof = '2020-01-01'
@@ -63,7 +66,7 @@ def test_initialize_furnishes_the_database_kernels(fake_spicedb: FakeSpiceDB) ->
         ('open_db', (), {}),
         ('furnish_lsk', (), {'asof': asof}),
         ('furnish_pck', (_NewHorizons.PCK_BODIES,), {'asof': asof}),
-        ('furnish_inst', (-98,), {'asof': asof}),
+        ('furnish_inst', (-98,), {'types': ['FK', 'IK'], 'asof': asof}),
         ('furnish_spk', (-98,), {'time': MISSION, 'name': 'NH-SPK-PREDICTED%',
                                  'asof': asof}),
         ('furnish_spk', (-98,), {'time': MISSION, 'name': 'NH-SPK-RECONSTRUCTED%',

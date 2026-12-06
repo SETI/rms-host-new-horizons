@@ -21,9 +21,8 @@ axis, while OOPS expects it along +*z*. The host therefore registers the SPICE f
 ``NH_LORRI_FLIPPED`` and defines the camera frame ``NH_LORRI`` from it, with its *y*
 and *z* axes reversed. The ``spice_to_frame`` subfield holds that rotation.
 
-The C kernels give the pointing of images taken through 2019, apart from a few short
-gaps. Images taken in 2020 and 2021 have no pointing from the C kernels, because no C
-kernel covers those years (see :doc:`user_guide_setup`). With a metakernel given to
+The C kernels give the pointing of images taken through 2021, apart from short gaps
+(see :doc:`user_guide_setup`). With a metakernel given to
 ``initialize``, the metakernel alone decides which C kernels are loaded, so the pointing
 covers whatever its C kernels cover.
 

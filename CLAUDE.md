@@ -74,14 +74,17 @@ described below.
   `START_TIME` to `STOP_TIME`, or a metakernel instead. The database lists C kernels
   only through 2015, only predicted SP kernels from 2007-09-07 to 2014-12-08 and, after
   the Pluto flyby, only predicted SP kernels that end in 2019 August and break near the
-  Arrokoth flyby, so the fixed table `_UNLISTED_KERNELS` adds the reconstructed C
-  kernels of 2016-2019, the reconstructed cruise SPKs `nh_recon_od077_v01.bsp`
+  Arrokoth flyby, and its newest clock kernel drifts after 2016 (by 74 ms by the end
+  of 2021), so the fixed table `_UNLISTED_KERNELS` adds the clock kernel
+  `new_horizons_3381.tsc` (no database clock kernel is loaded: `furnish_inst` takes
+  only FK and IK), the reconstructed C
+  kernels of 2016-2021, the reconstructed cruise SPKs `nh_recon_od077_v01.bsp`
   (2007-09-07 to 2012-05-01) and `nh_recon_od117_v01.bsp` (2012-05-01 to 2014-12-08),
   the predicted SPK
-  `nh_pred_alleph_od151.bsp` (2019-02-07 on) and the reconstructed SPK
+  `nh_pred_alleph_od164.bsp` (2019-01-01 on) and the reconstructed SPK
   `nh_recon_arrokoth_od147_v01.bsp` (2015-09-27 to 2019-02-14, furnished last so that
   it wins), all after the database's kernels, whatever `asof`, and not with a
-  metakernel, until the database is replaced. No C kernel covers 2020-2021.
+  metakernel, until the database is replaced.
   `NewHorizonsLORRI.initialize()`
   (keywords `asof` and `meta` only) calls it, builds the FOVs, and registers the camera
   frame `NH_LORRI`, a `Cmatrix` that flips the y and z axes of the SPICE frame

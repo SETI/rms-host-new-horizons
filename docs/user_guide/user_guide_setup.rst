@@ -38,17 +38,24 @@ included, at ``https://storage.googleapis.com/rms-node-oops-resources``, a URL t
 
 The host selects its kernels from the database once, for the whole mission from the
 launch on 2006 January 19 through 2021: the leap-second kernel, the planetary constants
-of the Jupiter and Pluto systems, the spacecraft's instrument, frame, and clock kernels,
-its predicted and reconstructed ephemerides, and its C kernels. A metakernel can be
+of the Jupiter and Pluto systems, the spacecraft's instrument and frame kernels, its
+predicted and reconstructed ephemerides, and its C kernels. A metakernel can be
 furnished in their place (see below). Importing the package loads no kernels.
+
+The spacecraft clock kernel converts the spacecraft's clock counts to times. The host
+loads it from a fixed name in ``SPICE_PATH``,
+``New-Horizons/SCLK/new_horizons_3381.tsc``, and loads no clock kernel from the
+database. The clock kernels that the database lists were measured only through 2016
+August, and after that their times drift, by up to 74 ms by the end of 2021. With the host's clock kernel, each
+image's clock count gives the start time of its FITS header to 0.0001 ms.
 
 The C kernels give the pointing of the spacecraft, and the database lists them only
 through 2015. The host therefore also loads the reconstructed C kernels of 2016 through
-2019 from fixed names in the ``New-Horizons/CK-reconstructed`` directory of
+2021 from fixed names in the ``New-Horizons/CK-reconstructed`` directory of
 ``SPICE_PATH``: ``merged_nhpc_2016_v003.bc``, ``merged_nhpc_2017_v014.bc``,
-``merged_nhpc_2018_v100.bc``, and ``merged_nhpc_2019_v018.bc``. They are loaded after
-the C kernels of the database. No C kernel covers 2020 or 2021, so images taken in those
-years have no pointing from the C kernels (see :doc:`user_guide_geometry`).
+``merged_nhpc_2018_v100.bc``, ``merged_nhpc_2019_v029.bc``,
+``merged_nhpc_2020_v016.bc``, and ``merged_nhpc_2021_v010.bc``. They are loaded after
+the C kernels of the database.
 
 The ephemerides give the position of the spacecraft. From 2007 September 7 to 2014
 December 8, during the cruise from Jupiter to Pluto, the database lists only predicted
@@ -64,8 +71,8 @@ After 2015 September 27 the database lists only predicted ephemerides, which end
 2019 August, and near the flyby of Arrokoth they give the position only relative to
 Arrokoth, whose own ephemeris the database does not list. The host therefore also loads
 two more ephemerides from fixed names in ``SPICE_PATH``: the predicted ephemeris from
-2019 February 7 on,
-``New-Horizons/SPK-predicted/nh_pred_alleph_od151.bsp``, and then the reconstructed
+2019 January 1 on,
+``New-Horizons/SPK-predicted/nh_pred_alleph_od164.bsp``, and then the reconstructed
 ephemeris of 2015 September 27 through 2019 February 14,
 ``New-Horizons/SPK-reconstructed/nh_recon_arrokoth_od147_v01.bsp``. They are loaded after
 the ephemerides of the database, so that each takes precedence over those for the times
