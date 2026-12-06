@@ -50,11 +50,21 @@ through 2015. The host therefore also loads the reconstructed C kernels of 2016 
 the C kernels of the database. No C kernel covers 2020 or 2021, so images taken in those
 years have no pointing from the C kernels (see :doc:`user_guide_geometry`).
 
-The ephemerides give the position of the spacecraft. After 2015 September 27 the
-database lists only predicted ephemerides, which end in 2019 August, and near the flyby
-of Arrokoth they give the position only relative to Arrokoth, whose own ephemeris the
-database does not list. The host therefore also loads two ephemerides from fixed names
-in ``SPICE_PATH``: the predicted ephemeris from 2019 February 7 on,
+The ephemerides give the position of the spacecraft. From 2007 September 7 to 2014
+December 8, during the cruise from Jupiter to Pluto, the database lists only predicted
+ephemerides of the spacecraft. The host therefore also loads the two reconstructed
+ephemerides of the cruise from fixed names in ``SPICE_PATH``:
+``New-Horizons/SPK-reconstructed/nh_recon_od077_v01.bsp``, through 2012 May 1, and
+``New-Horizons/SPK-reconstructed/nh_recon_od117_v01.bsp``, from then on. They take
+precedence over the predicted ephemerides for the times they cover. Both also give the
+positions of the planets, the first those of Jupiter's moons and the second, from 2013,
+those of Pluto's, and these take precedence over the planetary ephemerides.
+
+After 2015 September 27 the database lists only predicted ephemerides, which end in
+2019 August, and near the flyby of Arrokoth they give the position only relative to
+Arrokoth, whose own ephemeris the database does not list. The host therefore also loads
+two more ephemerides from fixed names in ``SPICE_PATH``: the predicted ephemeris from
+2019 February 7 on,
 ``New-Horizons/SPK-predicted/nh_pred_alleph_od151.bsp``, and then the reconstructed
 ephemeris of 2015 September 27 through 2019 February 14,
 ``New-Horizons/SPK-reconstructed/nh_recon_arrokoth_od147_v01.bsp``. They are loaded after

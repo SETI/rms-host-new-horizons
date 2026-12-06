@@ -42,6 +42,16 @@ _RECONSTRUCTED_SPK = ('SPK', 'NH-SPK-RECONSTRUCTED-UNLISTED', 100,
 # start time, so that a later one takes precedence over an earlier one that it overlaps.
 # No C kernel covers 2020 or 2021.
 #
+# Between 2007 September 7 and 2014 December 8 the database lists only predicted SP
+# kernels of the spacecraft: its reconstructed ones cover the launch through 2007
+# September 7 and the Pluto flyby from 2014 December 8. The two reconstructed SP kernels
+# of the cruise fill that gap exactly, the first through 2012 May 1 and the second from
+# then on, and overlap no other reconstructed SP kernel. The first gives the same
+# positions as the database's predicted SP kernel of the same orbit determination, od077,
+# which covers those years; the second differs from the predicted ones by up to about 8
+# km. Both also give the positions of the planets, the first those of Jupiter's moons and
+# the second, from 2013, those of Pluto's.
+#
 # After 2015 September 27, where its reconstructed SP kernel of the Pluto flyby ends, the
 # database lists only predicted SP kernels of the spacecraft. The last of them ends in
 # 2019 August, and near the flyby of Arrokoth it gives the position relative to an
@@ -63,6 +73,10 @@ _UNLISTED_KERNELS = (
      '2018-12-31T23:59:59.096', '2019-12-30T11:10:22.471'),
     (_PREDICTED_SPK,     'nh_pred_alleph_od151.bsp',
      '2019-02-07T00:00:00.000', '2026-01-01T11:58:50.816'),
+    (_RECONSTRUCTED_SPK, 'nh_recon_od077_v01.bsp',
+     '2007-09-07T04:58:54.817', '2012-05-01T13:46:05.194'),
+    (_RECONSTRUCTED_SPK, 'nh_recon_od117_v01.bsp',
+     '2012-05-01T13:46:05.184', '2014-12-08T05:12:10.384'),
     (_RECONSTRUCTED_SPK, 'nh_recon_arrokoth_od147_v01.bsp',
      '2015-09-27T06:12:36.000', '2019-02-14T21:52:31.000'),
 )
@@ -104,12 +118,13 @@ class _NewHorizons:
         instrument, frame and clock kernels of the spacecraft, its predicted and
         reconstructed SP kernels, and its C kernels, each for the whole period from
         :attr:`START_TIME` to :attr:`STOP_TIME`. The kernels of the spacecraft that the
-        database does not list, the reconstructed C kernels of 2016 through 2019 and an
-        SP kernel each of the reconstructed and the predicted positions after the Pluto
-        flyby, come from the fixed table `_UNLISTED_KERNELS` and are furnished after the
-        database's kernels, so that each takes precedence over the database's kernels of
-        its type where they overlap. After the first call, later calls to this function
-        are ignored.
+        database does not list, the reconstructed C kernels of 2016 through 2019, the
+        reconstructed SP kernels of the cruise from 2007 September to the Pluto flyby,
+        and an SP kernel each of the reconstructed and the predicted positions after the
+        Pluto flyby, come from the fixed table `_UNLISTED_KERNELS` and are furnished
+        after the database's kernels, so that each takes precedence over the database's
+        kernels of its type where they overlap. After the first call, later calls to this
+        function are ignored.
 
         Parameters:
             asof (str, optional): Only use SPICE kernels that existed before this date;

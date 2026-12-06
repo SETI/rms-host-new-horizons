@@ -15,13 +15,15 @@ from host_new_horizons.oops._new_horizons import _NewHorizons, _label_dict
 MISSION = ('2006-01-19', '2022-01-01')
 
 # The kernels of the spacecraft that the SPICE database does not list, by type and file,
-# in load order: the reconstructed SP kernel after the predicted one
+# in load order: the reconstructed SP kernels after the predicted one
 UNLISTED_KERNELS = [
     ('CK',  'New-Horizons/CK-reconstructed/merged_nhpc_2016_v003.bc'),
     ('CK',  'New-Horizons/CK-reconstructed/merged_nhpc_2017_v014.bc'),
     ('CK',  'New-Horizons/CK-reconstructed/merged_nhpc_2018_v100.bc'),
     ('CK',  'New-Horizons/CK-reconstructed/merged_nhpc_2019_v018.bc'),
     ('SPK', 'New-Horizons/SPK-predicted/nh_pred_alleph_od151.bsp'),
+    ('SPK', 'New-Horizons/SPK-reconstructed/nh_recon_od077_v01.bsp'),
+    ('SPK', 'New-Horizons/SPK-reconstructed/nh_recon_od117_v01.bsp'),
     ('SPK', 'New-Horizons/SPK-reconstructed/nh_recon_arrokoth_od147_v01.bsp'),
 ]
 
