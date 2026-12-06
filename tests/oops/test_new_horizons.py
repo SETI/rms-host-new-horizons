@@ -5,6 +5,7 @@
 
 from typing import Any
 
+import julian
 import pytest
 import spicedb
 from conftest import FakeSpice, FakeSpiceDB
@@ -116,6 +117,26 @@ def test_initialize_closes_the_database_after_a_failure(fake_spicedb: FakeSpiceD
     assert fake_spicedb.calls[-1][0] == 'close_db'
 
 
+def test_used_kernels_asks_spicedb_by_tai_for_the_spacecraft(
+        fake_spicedb: FakeSpiceDB) -> None:
+    """The kernels are those of the spacecraft and LORRI over the time, in TAI."""
+
+    tdb = julian.tdb_from_iso('2015-07-14T11:49:00')
+    assert _NewHorizons.used_kernels((tdb, tdb + 1.)) == fake_spicedb.used
+    assert fake_spicedb.named('used_basenames') == [((), {
+        'types': None, 'time': (julian.tai_from_tdb(tdb), julian.tai_from_tdb(tdb + 1.)),
+        'inst': 'lorri', 'sc': -98, 'bodies': []})]
+
+
+def test_used_kernels_leaves_out_the_cks_on_request(fake_spicedb: FakeSpiceDB) -> None:
+    """Without ck, every kernel type but CK is asked for."""
+
+    _NewHorizons.used_kernels((0., 1.), ck=False)
+    types = fake_spicedb.named('used_basenames')[-1][1]['types']
+    assert types == [t for t in spicedb.KERNEL_TYPE_SORT_ORDER if t != 'CK']
+    assert 'SPK' in types
+
+
 def test_initialize_runs_once(fake_spice: FakeSpice) -> None:
     """A second call does nothing."""
 
@@ -145,6 +166,12 @@ def times_as_text(*lines: str, parsed_with_sources: bool = True,
     text = '\n'.join(['PDS_VERSION_ID = PDS3', *lines, 'END', ''])
     label = Pds3Label(text, method='strict', sources=parsed_with_sources)
     return _label_dict(label, {'method': 'strict', **options})
+
+
+def test_label_dict_leaves_out_the_end_entry() -> None:
+    """The parser's END entry has no value and is not in the dictionary."""
+
+    assert 'END' not in times_as_text('T = 1996-06-26')
 
 
 @pytest.mark.parametrize(('line', 'expected'), [

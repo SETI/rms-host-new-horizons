@@ -150,25 +150,33 @@ class FakeSpiceDB:
 
     Attributes:
         calls (list[tuple[str, tuple, dict]]): Each call as (name, args, kwargs).
+        used (list[str]): What `used_basenames` returns.
     """
 
     calls: list[tuple[str, tuple[Any, ...], dict[str, Any]]] = field(default_factory=list)
+    used: list[str] = field(default_factory=lambda: ['nh_lorri_v100.ti'])
 
     def recorder(self, name: str) -> Any:
-        """A function that records each call under `name` and returns an empty list."""
+        """A function that records each call under `name` and returns an empty list, or
+        `used` for `used_basenames`."""
 
         def record(*args: Any, **kwargs: Any) -> list[str]:
-            """Record the call and return an empty list."""
+            """Record the call and return its result."""
 
             self.calls.append((name, args, kwargs))
-            return []
+            return self.used if name == 'used_basenames' else []
 
         return record
+
+    def named(self, name: str) -> list[tuple[tuple[Any, ...], dict[str, Any]]]:
+        """The (args, kwargs) of each call to the function `name`."""
+
+        return [(args, kwargs) for (call, args, kwargs) in self.calls if call == name]
 
 
 _SPICEDB_FUNCTIONS = ('open_db', 'close_db', 'furnish_lsk', 'furnish_pck', 'furnish_inst',
                       'furnish_spk', 'furnish_ck', 'furnish_kernels',
-                      'furnish_by_metafile')
+                      'furnish_by_metafile', 'used_basenames')
 
 
 class FakeSpiceFrame(oops.Frame):

@@ -11,6 +11,7 @@ writes.
 import datetime as dt
 import re
 
+import julian
 import spicedb
 
 import oops
@@ -164,6 +165,32 @@ class _NewHorizons:
         _NewHorizons.initialized = True
 
     @staticmethod
+    def used_kernels(time, ck=True):
+        """The kernels associated with a LORRI observation.
+
+        Parameters:
+            time (tuple[float, float]): A (start, stop) tuple of times in seconds TDB.
+            ck (bool, optional): True (default) to include CK (pointing) kernels; False to
+                exclude them, e.g. for an observation whose pointing came from a custom
+                frame or the FITS header rather than SPICE, where any furnished CK is
+                unrelated to how the observation was actually pointed.
+
+        Returns:
+            list[str]: The basenames of the furnished kernels that apply to the
+            observation: those of the spacecraft and of the LORRI instrument, and those
+            of any body, that cover the time.
+        """
+
+        types = None
+        if not ck:
+            types = [t for t in spicedb.KERNEL_TYPE_SORT_ORDER if t != 'CK']
+
+        # spicedb compares times in seconds TAI
+        time_tai = tuple(julian.tai_from_tdb(t) for t in time)
+        return spicedb.used_basenames(types=types, time=time_tai, inst='lorri',
+                                      sc=_NewHorizons.SPACECRAFT_ID, bodies=[])
+
+    @staticmethod
     def _reset():
         """Reset the internal parameters, so that the next :meth:`initialize` runs again.
 
@@ -213,7 +240,7 @@ def _label_dict(label, options):
         its quotes. The "_source" entries are left out unless `options` gives sources
         True, and then each value has its entry, from the label parsed again if `label`
         lacks them. The parser's "_fmt", "_day" and "_sec" entries beside a time are
-        kept.
+        kept. An entry whose value is None, the parser's "END", is left out.
     """
 
     sourced = label.dict
@@ -238,12 +265,12 @@ def _with_source_times(dict_, sourced, *, keep):
         dict[str, Any]: A copy of `dict_` in which each value that holds a date or a time
         has it as the text of the "_source" entry of its key, and of the key without
         "_list" for the list beside a set. In a set, only the dates and times are
-        replaced.
+        replaced. An entry whose value is None is left out.
     """
 
     result = {}
     for (key, value) in dict_.items():
-        if key.endswith('_source') and not keep:
+        if (key.endswith('_source') and not keep) or value is None:
             continue
         if isinstance(value, dict):
             value = _with_source_times(value, sourced[key], keep=keep)

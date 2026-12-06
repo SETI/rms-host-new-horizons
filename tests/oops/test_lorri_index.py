@@ -11,7 +11,7 @@ from typing import Any
 import julian
 import oops
 import pytest
-from conftest import TEST_FILES
+from conftest import TEST_FILES, FakeSpiceDB
 
 from host_new_horizons.oops.lorri import NewHorizonsLORRI
 
@@ -179,6 +179,31 @@ def test_select_on_every_row() -> None:
 
     (chosen,) = NewHorizonsLORRI.from_index(INDEX, row_dicts=[ROW], select=slice(None))
     assert isinstance(chosen, tuple)
+
+
+def test_select_a_name_is_refused() -> None:
+    """A name raises OopsValueError at the row, because the observation has none."""
+
+    rows = NewHorizonsLORRI.from_index(INDEX, row_dicts=[ROW], select='lorri')
+    with pytest.raises(oops.OopsValueError, match="unrecognized select name: 'lorri'"):
+        next(rows)
+
+
+def test_host_instrument_and_kernels(fake_spicedb: FakeSpiceDB) -> None:
+    """Each row names the host, the instrument, and the kernels that apply."""
+
+    obs = row_observation()
+    assert obs.host == 'New Horizons'
+    assert obs.instrument == 'LORRI'
+    assert obs.spice_kernels == fake_spicedb.used
+
+
+def test_kernels_without_cks_for_a_frame_override(fake_spicedb: FakeSpiceDB) -> None:
+    """The C kernels are left out if a frame override is given."""
+
+    cmatrix = oops.frame.Cmatrix(oops.Matrix3.IDENTITY)
+    (_,) = NewHorizonsLORRI.from_index(INDEX, row_dicts=[ROW], frame=cmatrix)
+    assert 'CK' not in fake_spicedb.named('used_basenames')[-1][1]['types']
 
 
 def test_filter() -> None:

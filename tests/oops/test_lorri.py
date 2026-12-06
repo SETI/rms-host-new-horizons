@@ -17,8 +17,8 @@ import oops
 import pytest
 from astropy.io import fits
 from astropy.wcs import WCS
-from conftest import (FITS_HEADER, TEST_FILES, FakeSpice, FakeSpiceFrame, write_fits,
-                      write_label, write_product)
+from conftest import (FITS_HEADER, TEST_FILES, FakeSpice, FakeSpiceDB, FakeSpiceFrame,
+                      write_fits, write_label, write_product)
 from filecache import FCPath
 
 from host_new_horizons.oops.lorri import NewHorizonsLORRI
@@ -751,6 +751,31 @@ def test_ck_subfields(tmp_path: pathlib.Path) -> None:
     assert obs.spice_frame_is_frozen is False
 
 
+def test_host_and_instrument(tmp_path: pathlib.Path) -> None:
+    """The observation names the host and the instrument."""
+
+    obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit')))
+    assert obs.host == 'New Horizons'
+    assert obs.instrument == 'LORRI'
+
+
+def test_spice_kernels(tmp_path: pathlib.Path, fake_spicedb: FakeSpiceDB) -> None:
+    """The kernels are those that apply at the exposure, with the C kernels."""
+
+    obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit')))
+    assert obs.spice_kernels == fake_spicedb.used
+    assert fake_spicedb.named('used_basenames')[-1][1]['types'] is None
+
+
+@pytest.mark.parametrize('keyword', [{'frame': 'J2000'}, {'pointing': 'fits'}])
+def test_spice_kernels_without_cks(tmp_path: pathlib.Path, fake_spicedb: FakeSpiceDB,
+                                   keyword: dict[str, str]) -> None:
+    """The C kernels are left out if the pointing does not come from them."""
+
+    NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit'), **keyword)
+    assert 'CK' not in fake_spicedb.named('used_basenames')[-1][1]['types']
+
+
 def test_ck_sclk_id_is_the_clock_of_the_ck_object(tmp_path: pathlib.Path) -> None:
     """SPICE gives ck_sclk_id as the clock of ck_object_id."""
 
@@ -804,6 +829,20 @@ def test_select_a_slice(tmp_path: pathlib.Path) -> None:
 
     obs = NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit'), select=slice(None))
     assert isinstance(obs, tuple)
+
+
+def test_select_a_name_is_refused(tmp_path: pathlib.Path) -> None:
+    """A name raises OopsValueError, because the observation has none."""
+
+    with pytest.raises(oops.OopsValueError, match="unrecognized select name: 'lorri'"):
+        NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit'), select='lorri')
+
+
+def test_select_a_tuple_of_indexes(tmp_path: pathlib.Path) -> None:
+    """A tuple of indexes chooses by axis, so (0,) is the observation."""
+
+    obs = NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit'), select=(0,))
+    assert isinstance(obs, oops.observation.Snapshot)
 
 
 def test_select_out_of_range(tmp_path: pathlib.Path) -> None:

@@ -99,7 +99,7 @@ _NO_TARGET_NAMES = frozenset({
 # The target names of the labels and index tables that name a ring system, and the oops
 # name of its ring plane
 _RING_TARGET_NAMES = {
-    'J RINGS': 'JUPITER_RING_PLANE',        # 518 rows of NHxxLO_1999
+    'J RINGS': 'JUPITER_RING_PLANE',
 }
 
 # The start of the FITS header's target name of an image pointed at a position on the sky
@@ -125,9 +125,8 @@ _MINOR_PLANET_NAMES = {
 }
 
 # The bodies whose name in the FITS header of an image is one SPICE does not know, and
-# the name it knows. The header names Arrokoth "MU69" on every image of it (1,078 in a
-# random sample of 7,195 products), so an image read without its label still has a
-# target body.
+# the name it knows. The header names Arrokoth "MU69", so an image read without its label
+# still has a target body.
 _HEADER_TARGET_NAMES = {
     'MU69': 'ARROKOTH',
 }
@@ -161,40 +160,37 @@ _CONVERTED_KEYWORDS = ('SPCSCET', 'EXPTIME', 'SPCCBTNM', 'SPCSCLK0', 'STOPMET', 
 # and the values differ, the item's winning source gives it, the same source for every
 # image: "label" for the detached label, "header" for the FITS header. The winner is the
 # source that is accurate for the item. A value missing from the winning source is not a
-# difference; the other source's value is used. The evidence comes from comparisons of
-# the label and the header of 7,897 and 7,195 products, random samples of all 14
-# volumes; every difference between the two is listed in SETI/rms-host-new-horizons#13.
+# difference; the other source's value is used. SETI/rms-host-new-horizons#13 lists every
+# difference between the two.
 ##########################################################################################
 
 _WINNING_SOURCE = {
-    # START_TIME: the header's, SPCSCET - EXPTIME/2. On 2,342 products, it equals the
-    # start that the label's own SPACECRAFT_CLOCK_START_COUNT gives through the spacecraft
-    # clock kernel to 0.0001 ms; the label's START_TIME is that time rounded to the
-    # millisecond, from 0.5 ms early to 0.5 ms late on every product. On frames taken
-    # while the spacecraft spun, in cruise as well as at launch, the rounding moves the
-    # pointing at mid-exposure by as much as 48.7 pixels (lor_0055952951_0x630_eng).
+    # START_TIME: the header's, SPCSCET - EXPTIME/2. It equals the start that the label's
+    # own SPACECRAFT_CLOCK_START_COUNT gives through the spacecraft clock kernel to
+    # 0.0001 ms; the label's START_TIME is that time rounded to the millisecond, from
+    # 0.5 ms early to 0.5 ms late. On a frame taken while the spacecraft spun, the
+    # rounding moves the pointing at mid-exposure by tens of pixels.
     'START_TIME': 'header',
 
     # EXPOSURE_DURATION: the header's. Both are accurate, matching the difference of the
-    # clock counts to 0.0008 ms, and they differ only in the last binary digit (238 of
-    # 7,195 products, all in NHKELO). The header's keeps START_TIME plus half of the
-    # exposure equal to SPCSCET.
+    # clock counts to 0.0008 ms, and they differ only in the last binary digit. The
+    # header's keeps START_TIME plus half of the exposure equal to SPCSCET.
     'EXPOSURE_DURATION': 'header',
 
     # TARGET_NAME: the label's. The header's SPCCBTNM is what the label's NOTE calls the
     # data pipeline's best guess at the target, outside the peer review: "FJUPITER" for
-    # JUPITER (64 of 7,195 products), "ANSA" for J RINGS (1,035), pointings such as
-    # "RADEC=270.66,-14.63=P4" for KERBEROS (46), and "---" for CALIBRATION. Where the
+    # JUPITER, "ANSA" for J RINGS, pointings such as "RADEC=270.66,-14.63=P4" for
+    # KERBEROS, and "---" for CALIBRATION. Where the
     # label's name is not the one SPICE knows ("J1 IO", "ASTEROID 486958 (2014 MU69)"),
     # it is still accurate; the target body comes from it by _target_body().
     'TARGET_NAME': 'label',
 
-    # The clock counts: the label's. They agree on every product compared, and all 43,441
-    # current labels give exactly the stop count that STOPMET gives.
+    # The clock counts: the label's. They agree with the header's, and the label gives
+    # exactly the stop count that STOPMET gives.
     'SPACECRAFT_CLOCK_START_COUNT': 'label',
     'SPACECRAFT_CLOCK_STOP_COUNT' : 'label',
 
-    # LINES: the header's. They agree on every product compared, and the header describes
+    # LINES: the header's. They agree with the label's, and the header describes
     # the array that `data` holds, which the field of view must match.
     'LINES': 'header',
 }
@@ -261,14 +257,10 @@ class NewHorizonsLORRI(oops.Host):
     NAME = 'New Horizons LORRI'
 
     # The rows of an index and its supplement are paired by file, on the default key
-    # (VOLUME_ID, FILE_SPECIFICATION_NAME). Each of the 16 LORRI metadata indexes lists
-    # the same files as its supplement, and 14 list them in the same order. In
-    # NHJULO_1001 the index lists lor_0035089864_0x632_eng out of place, last, where the
-    # supplement lists it at row 679 (counting from 1); in the cumulative NHxxLO_1999 the
-    # two differ from row 1,925 on for the same reason. The cumulative
-    # NHxxLO_1999 and NHxxLO_2999 list four products twice under one
-    # FILE_SPECIFICATION_NAME, once for NHKELO and once for NHK2LO, which the VOLUME_ID
-    # of the key tells apart. SETI/rms-data-projects#262 item 1
+    # (VOLUME_ID, FILE_SPECIFICATION_NAME). An index can list a file out of the order
+    # that its supplement lists it in, and a cumulative index can list a product twice
+    # under one FILE_SPECIFICATION_NAME, once for each volume, which the VOLUME_ID of the
+    # key tells apart. SETI/rms-data-projects#262 item 1
     #: Each row of an index is paired with the row of its supplement that gives the same
     #: VOLUME_ID and FILE_SPECIFICATION_NAME, wherever that row is.
     MERGE_SUPPLEMENT_BY_FILE = True
@@ -278,7 +270,7 @@ class NewHorizonsLORRI(oops.Host):
 
     @staticmethod
     def from_file(fileinfo, *, geom='spice', pointing='spice', fov_type='fast',
-                  pds3_options=None, astrometry=False, select=None, target=None,
+                  pds3_options=None, select=None, astrometry=False, target=None,
                   lightsource=None, path=None, frame=None, cadence=None, fov=None,
                   calibrations=None, timeshift=None, navigation=None, tracker=None,
                   parallel=None):
@@ -298,7 +290,7 @@ class NewHorizonsLORRI(oops.Host):
 
         - START_TIME, the start of the exposure: SPCSCET, the middle of the exposure,
           less half of EXPTIME.
-        - EXPOSURE_DURATION: EXPTIME.
+        - EXPOSURE_DURATION: EXPTIME, in seconds.
         - TARGET_NAME: SPCCBTNM.
         - SPACECRAFT_CLOCK_START_COUNT: SPCSCLK0.
         - SPACECRAFT_CLOCK_STOP_COUNT: STOPMET, a count of seconds, converted to the
@@ -372,13 +364,16 @@ class NewHorizonsLORRI(oops.Host):
                 with ``sources=True``, for the text of each time, but its "_source"
                 entries appear in `label_dict` and `dict` only if these options give
                 ``sources=True``, as those of :meth:`oops.host.Host.from_file` do.
+            select (int | slice | str | tuple[int | slice | str, ...], optional): An
+                index, slice, or tuple of them that chooses among the observations of the
+                file, which holds one; None, the default, returns that observation
+                itself. `0` also returns it, and a slice returns a tuple. A name is
+                accepted as :meth:`oops.host.Host.from_file` accepts one, but this host
+                gives its observation no name, so a name raises
+                :exc:`~oops.OopsValueError`.
             astrometry (bool, optional): True to specify that the returned Observation
                 will only be used for timing and astrometry. In this case, no data
                 arrays are read, and a PDS3 label is read without its FITS file.
-            select (int | slice | tuple[int | slice, ...], optional): An index, slice,
-                or tuple of them that chooses among the observations of the file, which
-                holds one; None, the default, returns that observation itself. `0` also
-                returns it, and a slice returns a tuple.
             target (str | oops.Body, optional): Override for the default target Body of
                 the observation. Use "NONE" for inertial pointing, indicating that no
                 Solar System body was tracked.
@@ -418,10 +413,14 @@ class NewHorizonsLORRI(oops.Host):
         Returns:
             Snapshot | tuple[Snapshot, ...]: The observation, or the tuple that a slice in
             `select` chooses, with the subfields `target`, `lightsource`, `calibrations`,
-            `dict`, `spice_to_frame` (diag(1,-1,-1), from the SPICE frame to the camera
-            frame), `spice_frame_name` ("NH_LORRI"), `spice_frame_id` (-98300),
-            `ck_object_id` (-98000), `ck_sclk_id` (-98) and `spice_frame_is_frozen`
-            (False), and these where they apply:
+            `dict`, `host` ("New Horizons"), `instrument` ("LORRI"), `spice_kernels`
+            (the basenames of the furnished kernels that apply to the observation: those
+            of the spacecraft, the instrument and the bodies that cover its time, with
+            the C kernels left out if `frame` is given or `pointing` is not "spice"),
+            `spice_to_frame` (diag(1,-1,-1), from the SPICE frame to the camera frame),
+            `spice_frame_name` ("NH_LORRI"), `spice_frame_id` (-98300), `ck_object_id`
+            (-98000), `ck_sclk_id` (-98) and `spice_frame_is_frozen` (False), and these
+            where they apply:
 
             - `filepath`, `basename` and `image_url`: the FITS file, as a path, its name,
               and its absolute path or URL, even when a label was given.
@@ -433,8 +432,8 @@ class NewHorizonsLORRI(oops.Host):
               merged clock counts of the start and end of the exposure, as in
               "0030713585:49000". Each is absent where no source read gives it.
             - `label_dict`: the PDS3 label as the parser's dictionary, with the keys the
-              parser adds and each time as the text that the label writes, if the label
-              was read.
+              parser adds and each time as the text that the label writes, without the
+              parser's "END" entry, if the label was read.
             - `header_dict`: the primary FITS header as a dictionary, and `headers`, the
               astropy Header of every HDU of the file, if the FITS file was read.
             - `data`: the primary image as stored, which in a raw product includes the
@@ -460,7 +459,8 @@ class NewHorizonsLORRI(oops.Host):
                 values listed above; if `geom` or `pointing` is not "spice" in an
                 astrometry read of a PDS3 label, which leaves the FITS header unread; or
                 if an option in `pds3_options` is not one the parser accepts, or the
-                parser cannot convert a value in the label.
+                parser cannot convert a value in the label; or if `select` is a name,
+                which the one observation of the file does not have.
             oops.OopsIndexError: If `select` is an index other than 0 or -1.
             oops.host.HostFormatError: If the FITS file is not valid FITS; if the label
                 or the FITS file exists but cannot be read, as when access to it is
@@ -532,14 +532,15 @@ class NewHorizonsLORRI(oops.Host):
         if files.header_dict is not None:
             obs.insert_subfield('header_dict', files.header_dict)
             obs.insert_subfield('headers', files.headers)
-        NewHorizonsLORRI._insert_common_subfields(obs, files.items)
+        NewHorizonsLORRI._insert_common_subfields(
+            obs, files.items, ck=(frame is None and pointing == 'spice'))
         oops.Host._set_path_attributes(obs, files.image_path, files.label_path)
 
         return NewHorizonsLORRI._selected(obs, select)
 
     @staticmethod
     def from_index(filepath, *, supplement=oops.Host.SUPPLEMENT, label=None,
-                   row_dicts=None, pds3_options=None, filter=None, fov_type='fast',
+                   row_dicts=None, fov_type='fast', pds3_options=None, filter=None,
                    select=None, target=None, lightsource=None, path=None, frame=None,
                    cadence=None, fov=None, calibrations=None, timeshift=None,
                    navigation=None, tracker=None, parallel=None):
@@ -599,8 +600,8 @@ class NewHorizonsLORRI(oops.Host):
                 values, or falls in a range defined by a tuple of two values, bounds
                 included, are yielded.
             fov_type (str, optional): "fast", "slow" or "flat", as for :meth:`from_file`.
-            select (int | slice | tuple[int | slice, ...], optional): Applied to the
-                observation of each row as for :meth:`from_file`.
+            select (int | slice | str | tuple[int | slice | str, ...], optional): Applied
+                to the observation of each row as for :meth:`from_file`.
             target (str | oops.Body, optional): Override for the default target Body of
                 every observation. Use "NONE" for inertial pointing, indicating that no
                 Solar System body was tracked.
@@ -640,7 +641,8 @@ class NewHorizonsLORRI(oops.Host):
             collections.abc.Iterator[Snapshot | tuple[Snapshot, ...]]: One observation
             per filtered row of the index, in the index's order, or the tuple that a
             slice in `select` chooses from it. Each has the subfields `target`,
-            `lightsource`, `calibrations`, `dict`, `filepath`, `basename`,
+            `lightsource`, `calibrations`, `dict`, `host`, `instrument`, `spice_kernels`
+            (with the C kernels left out if `frame` is given), `filepath`, `basename`,
             `spice_to_frame`, `spice_frame_name`, `spice_frame_id`, `ck_object_id`,
             `ck_sclk_id` and `spice_frame_is_frozen`, as for :meth:`from_file`, and
             `spacecraft_clock_start_count` and `spacecraft_clock_stop_count` as the
@@ -658,6 +660,10 @@ class NewHorizonsLORRI(oops.Host):
                 table file does not exist.
             oops.OopsValueError: When this method is called, if `fov_type` is not
                 "fast", "slow" or "flat", or if a value in `pds3_options` is invalid.
+                During the iteration, at the row concerned, if `select` is a name, which
+                the one observation of a row does not have.
+            oops.OopsIndexError: During the iteration, at the row concerned, if `select`
+                is an index other than 0 or -1.
             oops.host.HostIndexError: When this method is called, if `supplement` is
                 None while `row_dicts` is not given, if `supplement` is
                 `oops.Host.SUPPLEMENT` and the name of `filepath` lacks "_index", or if
@@ -685,8 +691,8 @@ class NewHorizonsLORRI(oops.Host):
                                            f'supplemental index: {filepath}')
 
         # Only the file key is compared (validate=()): the other columns that the two
-        # tables share are written differently, so that a check of them fails on every
-        # row of 10 of the 16 metadata indexes. The index gives each clock count with its
+        # tables share are written differently, so that a check of them fails on rows of
+        # most metadata indexes. The index gives each clock count with its
         # partition, as in "1/0030598438:48850", rounds the stop count differently, gives
         # PRODUCT_CREATION_TIME as a date without a time, and shortens some target names,
         # as in "50000 QUAOAR (2002 LM)". SETI/rms-data-projects#262 items 2 and 3
@@ -1357,20 +1363,28 @@ class NewHorizonsLORRI(oops.Host):
 
         obs = oops.observation.Snapshot(('v', 'u'), **params)
         obs.insert_subfield('dict', row)
-        NewHorizonsLORRI._insert_common_subfields(obs, items)
+        NewHorizonsLORRI._insert_common_subfields(obs, items,
+                                                  ck=overrides['frame'] is None)
         oops.Host._set_path_attributes(obs, f'{row["VOLUME_ID"]}/'
                                             f'{row["FILE_SPECIFICATION_NAME"]}', None)
         return obs
 
     @staticmethod
-    def _insert_common_subfields(obs, items):
+    def _insert_common_subfields(obs, items, *, ck):
         """Insert the subfields that file and index observations share.
 
         Parameters:
             obs (Snapshot): The observation.
             items (dict[str, Any]): The metadata items; the clock counts become subfields
                 where they are given.
+            ck (bool): True if the observation's pointing comes from the C kernels, so
+                that they count among its `spice_kernels`.
         """
+
+        obs.insert_subfield('host', 'New Horizons')
+        obs.insert_subfield('instrument', 'LORRI')
+        obs.insert_subfield('spice_kernels',
+                            _NewHorizons.used_kernels(obs.time, ck=ck))
 
         for (subfield, name) in [('spacecraft_clock_start_count',
                                   'SPACECRAFT_CLOCK_START_COUNT'),

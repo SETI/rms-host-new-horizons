@@ -32,7 +32,7 @@ from oops.path import Path
 
 __all__ = ['NewHorizonsLORRI']
 
-_Select = int | slice | tuple[int | slice, ...]
+_Select = int | slice | str | tuple[int | slice | str, ...]
 
 class NewHorizonsLORRI(Host):
     # The runtime names the first parameter `fileinfo`, where Host names it `filepath`,
@@ -40,14 +40,15 @@ class NewHorizonsLORRI(Host):
     # listed with TypeError. A missing file raises FileNotFoundError, and a file that
     # cannot be read or interpreted raises oops.host.HostFormatError, or its subclass
     # PdsHostError for a label that cannot be parsed. select chooses among the one
-    # observation of the file: None or 0 returns it, and a slice returns a tuple.
+    # observation of the file: None or 0 returns it, and a slice returns a tuple. A name
+    # raises oops.OopsValueError, as the host gives its observation none.
     @overload  # type: ignore[override]
     @staticmethod
     def from_file(
         fileinfo: str | pathlib.Path | FCPath, *,
         geom: str = 'spice', pointing: str = 'spice', fov_type: str = 'fast',
-        pds3_options: dict[str, Any] | None = None, astrometry: bool = False,
-        select: None = None,
+        pds3_options: dict[str, Any] | None = None, select: None = None,
+        astrometry: bool = False,
         target: str | Body | None = None, lightsource: LightSource | None = None,
         path: str | Path | None = None, frame: str | Frame | None = None,
         cadence: Cadence | None = None, fov: FOV | None = None,
@@ -61,8 +62,8 @@ class NewHorizonsLORRI(Host):
     def from_file(
         fileinfo: str | pathlib.Path | FCPath, *,
         geom: str = 'spice', pointing: str = 'spice', fov_type: str = 'fast',
-        pds3_options: dict[str, Any] | None = None, astrometry: bool = False,
-        select: _Select,
+        pds3_options: dict[str, Any] | None = None, select: _Select,
+        astrometry: bool = False,
         target: str | Body | None = None, lightsource: LightSource | None = None,
         path: str | Path | None = None, frame: str | Frame | None = None,
         cadence: Cadence | None = None, fov: FOV | None = None,
@@ -83,9 +84,9 @@ class NewHorizonsLORRI(Host):
         filepath: str | pathlib.Path | FCPath, *,
         supplement: str | pathlib.Path | FCPath | object | None = ...,
         label: Pds3Label | None = None,
-        row_dicts: Iterable[dict[str, Any]] | None = None,
+        row_dicts: Iterable[dict[str, Any]] | None = None, fov_type: str = 'fast',
         pds3_options: dict[str, Any] | None = None,
-        filter: dict[str, Any] | None = None, fov_type: str = 'fast',
+        filter: dict[str, Any] | None = None,
         select: None = None,
         target: str | Body | None = None, lightsource: LightSource | None = None,
         path: str | Path | None = None, frame: str | Frame | None = None,
@@ -101,9 +102,9 @@ class NewHorizonsLORRI(Host):
         filepath: str | pathlib.Path | FCPath, *,
         supplement: str | pathlib.Path | FCPath | object | None = ...,
         label: Pds3Label | None = None,
-        row_dicts: Iterable[dict[str, Any]] | None = None,
+        row_dicts: Iterable[dict[str, Any]] | None = None, fov_type: str = 'fast',
         pds3_options: dict[str, Any] | None = None,
-        filter: dict[str, Any] | None = None, fov_type: str = 'fast',
+        filter: dict[str, Any] | None = None,
         select: _Select,
         target: str | Body | None = None, lightsource: LightSource | None = None,
         path: str | Path | None = None, frame: str | Frame | None = None,
