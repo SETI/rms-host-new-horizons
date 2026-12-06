@@ -456,12 +456,12 @@ run_code_checks() {
         fi
     fi
 
-    # -n controls parallelism; --dist loadscope keeps each test module on one
+    # -n controls parallelism; --dist loadfile keeps each test module on one
     # worker to avoid time-mocking and fixture-isolation interference.
     # Coverage (--cov=src) and strict options come from pyproject.toml addopts.
     if [ "$RUN_PYTEST" = true ] && [ "$ENABLE_PYTEST" = true ]; then
         print_info "Running pytest (-n ${PYTEST_WORKERS})..."
-        if python -m pytest -q -n "$PYTEST_WORKERS" --dist loadscope tests; then
+        if python -m pytest -q -n "$PYTEST_WORKERS" --dist loadfile tests; then
             print_success "Pytest passed"
         else
             print_error "Pytest failed"
