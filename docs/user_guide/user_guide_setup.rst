@@ -55,6 +55,13 @@ ephemeris ``New-Horizons/SPK-predicted/nh_pred_alleph_od164.bsp`` covers the tim
 spacecraft, such as Jupiter's moons, Pluto's moons, and Arrokoth, and for the times they
 cover these take precedence over the planetary ephemerides.
 
+The predicted ephemeris ``nh_pred_alleph_od164.bsp`` also gives the Sun and the
+barycenters of the planets from 1993 to 2050. Because the host loads it after the
+planetary ephemerides, it replaces them for the Sun and the barycenters over that whole
+span, at every time of the mission. The direction of a target from the spacecraft does not
+change, but a position relative to the Sun or to a barycenter does: Pluto's position
+from the Sun differs by about 1,000 km at the flyby.
+
 The C kernels give the pointing of the spacecraft. The host loads every C kernel of the
 spacecraft that the database lists. The kernel set ``NH-CK-RECONSTRUCTED`` gives the
 pointing through 2021, one file a year from

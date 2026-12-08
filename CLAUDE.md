@@ -79,7 +79,9 @@ described below.
   `NH-SPK-PREDICTED%` SPKs, then the `NH-SPK-RECONSTRUCTED%` SPKs so that they win, and
   every C kernel of -98. The host relies on the database's rows for the 2016-2021 C
   kernels, the reconstructed SPKs of the cruise and of the Arrokoth phase, and the
-  predicted SPK `nh_pred_alleph_od164.bsp`. `asof` applies to all of them; one before
+  predicted SPK `nh_pred_alleph_od164.bsp`, which also covers the Sun and the planetary
+  barycenters from 1993 to 2050 and, furnished after the planetary SPKs, replaces them for
+  those bodies over that span (target directions from the spacecraft are unchanged). `asof` applies to all of them; one before
   every C kernel's release (2015-03-12) makes `furnish_ck` raise ValueError.
   `NewHorizonsLORRI.initialize()`
   (keywords `asof` and `meta` only) calls it, builds the FOVs, and registers the camera

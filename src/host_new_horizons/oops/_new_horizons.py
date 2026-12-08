@@ -62,6 +62,14 @@ class _NewHorizons:
         kernels, each for the whole period from :attr:`START_TIME` to
         :attr:`STOP_TIME`. Arrokoth's position comes from the spacecraft's SP kernels.
 
+        The predicted SP kernel nh_pred_alleph_od164.bsp, gives the spacecraft from
+        2019, but it also gives the Sun and the planetary barycenters from 1993 to 2050.
+        Because it is furnished after the planetary SP kernels, it replaces them for the
+        Sun and the barycenters over that whole span, at every time of the mission. The
+        directions of targets from the spacecraft are unchanged by this; only positions
+        relative to the Sun or a barycenter move, by about 1,000 km for Pluto from the
+        Sun.
+
         After the first call, later calls to this function are ignored.
 
         Parameters:
