@@ -15,32 +15,6 @@ from host_new_horizons.oops._new_horizons import _NewHorizons, _label_dict
 
 MISSION = ('2006-01-19', '2022-01-01')
 
-# The kernels of the spacecraft that the SPICE database does not list, by type and file,
-# in load order: the reconstructed SP kernels after the predicted one
-UNLISTED_KERNELS = [
-    ('SCLK', 'New-Horizons/SCLK/new_horizons_3381.tsc'),
-    ('CK',  'New-Horizons/CK-reconstructed/merged_nhpc_2016_v003.bc'),
-    ('CK',  'New-Horizons/CK-reconstructed/merged_nhpc_2017_v014.bc'),
-    ('CK',  'New-Horizons/CK-reconstructed/merged_nhpc_2018_v100.bc'),
-    ('CK',  'New-Horizons/CK-reconstructed/merged_nhpc_2019_v029.bc'),
-    ('CK',  'New-Horizons/CK-reconstructed/merged_nhpc_2020_v016.bc'),
-    ('CK',  'New-Horizons/CK-reconstructed/merged_nhpc_2021_v010.bc'),
-    ('SPK', 'New-Horizons/SPK-predicted/nh_pred_alleph_od164.bsp'),
-    ('SPK', 'New-Horizons/SPK-reconstructed/nh_recon_od077_v01.bsp'),
-    ('SPK', 'New-Horizons/SPK-reconstructed/nh_recon_od117_v01.bsp'),
-    ('SPK', 'New-Horizons/SPK-reconstructed/nh_recon_arrokoth_od147_v01.bsp'),
-]
-
-
-def calls_by_file(fake_spicedb: FakeSpiceDB) -> list[tuple[str, tuple[Any, ...],
-                                                           dict[str, Any]]]:
-    """The spicedb calls, with the kernels passed to furnish_kernels as their types and
-    files."""
-
-    return [(name, ([(kernel.kernel_type, kernel.filespec) for kernel in args[0]],)
-             if name == 'furnish_kernels' else args, kwargs)
-            for (name, args, kwargs) in fake_spicedb.calls]
-
 
 def test_initialize_defines_the_solar_system(fake_spice: FakeSpice) -> None:
     """The bodies are defined for the whole mission, as of the given date."""
@@ -57,34 +31,24 @@ def test_initialize_defines_the_spacecraft_path(fake_spice: FakeSpice) -> None:
 
 
 def test_initialize_furnishes_the_database_kernels(fake_spicedb: FakeSpiceDB) -> None:
-    """The database kernels are furnished for the whole mission, as of the given date,
-    without its clock kernel, and the kernels it does not list after its own."""
+    """Every kernel comes from the database, for the whole mission, as of the given date:
+    the clock kernel with the frame and instrument kernels, and the reconstructed SP
+    kernels after the predicted ones."""
 
     _NewHorizons.initialize(asof='2020-01-01')
     asof = '2020-01-01'
-    assert calls_by_file(fake_spicedb) == [
+    assert fake_spicedb.calls == [
         ('open_db', (), {}),
         ('furnish_lsk', (), {'asof': asof}),
         ('furnish_pck', (_NewHorizons.PCK_BODIES,), {'asof': asof}),
-        ('furnish_inst', (-98,), {'types': ['FK', 'IK'], 'asof': asof}),
+        ('furnish_inst', (-98,), {'asof': asof}),
         ('furnish_spk', (-98,), {'time': MISSION, 'name': 'NH-SPK-PREDICTED%',
                                  'asof': asof}),
         ('furnish_spk', (-98,), {'time': MISSION, 'name': 'NH-SPK-RECONSTRUCTED%',
                                  'asof': asof}),
         ('furnish_ck', (-98,), {'time': MISSION, 'asof': asof}),
-        ('furnish_kernels', (UNLISTED_KERNELS,), {}),
         ('close_db', (), {}),
     ]
-
-
-def test_initialize_furnishes_the_unlisted_kernels_whatever_the_date(
-        fake_spicedb: FakeSpiceDB) -> None:
-    """The kernels that the database does not list have no release date, so a date
-    before all of them leaves none out."""
-
-    _NewHorizons.initialize(asof='2006-02-01')
-    assert calls_by_file(fake_spicedb)[-2] == ('furnish_kernels', (UNLISTED_KERNELS,),
-                                               {})
 
 
 def test_pck_bodies_are_the_jupiter_and_pluto_systems() -> None:
@@ -95,7 +59,7 @@ def test_pck_bodies_are_the_jupiter_and_pluto_systems() -> None:
 
 
 def test_initialize_with_a_metakernel(fake_spicedb: FakeSpiceDB) -> None:
-    """A metakernel replaces the database selection and the kernels it does not list."""
+    """A metakernel replaces the database selection."""
 
     _NewHorizons.initialize(meta='nh.tm')
     assert fake_spicedb.calls == [('open_db', (), {}),
