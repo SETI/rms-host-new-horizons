@@ -71,20 +71,14 @@ described below.
   import of `host_new_horizons.oops` out of `host_new_horizons/__init__.py`.
 - `_NewHorizons` is never instantiated; all its state lives in class attributes. Its
   `initialize()` furnishes every kernel through spicedb at once, for the whole period
-  `START_TIME` to `STOP_TIME`, or a metakernel instead. The database lists C kernels
-  only through 2015, only predicted SP kernels from 2007-09-07 to 2014-12-08 and, after
-  the Pluto flyby, only predicted SP kernels that end in 2019 August and break near the
-  Arrokoth flyby, and its newest clock kernel drifts after 2016 (by 74 ms by the end
-  of 2021), so the fixed table `_UNLISTED_KERNELS` adds the clock kernel
-  `new_horizons_3381.tsc` (no database clock kernel is loaded: `furnish_inst` takes
-  only FK and IK), the reconstructed C
-  kernels of 2016-2021, the reconstructed cruise SPKs `nh_recon_od077_v01.bsp`
-  (2007-09-07 to 2012-05-01) and `nh_recon_od117_v01.bsp` (2012-05-01 to 2014-12-08),
-  the predicted SPK
-  `nh_pred_alleph_od164.bsp` (2019-01-01 on) and the reconstructed SPK
-  `nh_recon_arrokoth_od147_v01.bsp` (2015-09-27 to 2019-02-14, furnished last so that
-  it wins), all after the database's kernels, whatever `asof`, and not with a
-  metakernel, until the database is replaced.
+  `START_TIME` to `STOP_TIME`, or a metakernel instead. Every kernel comes from the
+  database, by spicedb's own rules: `furnish_inst` with its default types (the newest
+  clock kernel, `new_horizons_3381.tsc` without `asof`, and every FK and IK), the
+  `NH-SPK-PREDICTED%` SPKs, then the `NH-SPK-RECONSTRUCTED%` SPKs so that they win, and
+  every C kernel of -98. The host relies on the database's rows for the 2016-2021 C
+  kernels, the reconstructed SPKs of the cruise and of the Arrokoth phase, and the
+  predicted SPK `nh_pred_alleph_od164.bsp`. `asof` applies to all of them; one before
+  every C kernel's release (2015-03-12) makes `furnish_ck` raise ValueError.
   `NewHorizonsLORRI.initialize()`
   (keywords `asof` and `meta` only) calls it, builds the FOVs, and registers the camera
   frame `NH_LORRI`, a `Cmatrix` that flips the y and z axes of the SPICE frame

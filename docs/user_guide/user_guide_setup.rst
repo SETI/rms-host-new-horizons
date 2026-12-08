@@ -33,51 +33,36 @@ The kernels and the database are the ones that OOPS itself uses. The
 `rms-oops README <https://github.com/SETI/rms-oops#environment-variables>`_ describes
 these variables and the ``SPICE`` directory of ``$OOPS_RESOURCES`` that holds them.
 
-The host selects its kernels from the database once, for the whole mission from the
-launch on 2006 January 19 through 2021: the leap-second kernel, the planetary constants
-of the Jupiter and Pluto systems, the spacecraft's instrument and frame kernels, its
-predicted and reconstructed ephemerides, and its C kernels. A metakernel can be
-furnished in their place (see below). Importing the package loads no kernels.
+The host selects all of its kernels from the database, once, for the whole mission from
+the launch on 2006 January 19 through 2021: the leap-second kernel, the planetary
+constants of the Jupiter and Pluto systems, and the spacecraft's clock, frame, and
+instrument kernels, its ephemerides, and its C kernels. A metakernel can be furnished in
+their place (see below). Importing the package loads no kernels.
 
 The spacecraft clock kernel converts the spacecraft's clock counts to times. The host
-loads it from a fixed name in ``SPICE_PATH``,
-``New-Horizons/SCLK/new_horizons_3381.tsc``, and loads no clock kernel from the
-database. The clock kernels that the database lists were measured only through 2016
-August, and after that their times drift, by up to 74 ms by the end of 2021. With the host's clock kernel, each
-image's clock count gives the start time of its FITS header to 0.0001 ms.
+loads the newest one that the database lists. With
+``New-Horizons/SCLK/new_horizons_3381.tsc``, each image's clock count gives the start
+time of its FITS header to 0.0001 ms.
 
-The C kernels give the pointing of the spacecraft, and the database lists them only
-through 2015. The host therefore also loads the reconstructed C kernels of 2016 through
-2021 from fixed names in the ``New-Horizons/CK-reconstructed`` directory of
-``SPICE_PATH``: ``merged_nhpc_2016_v003.bc``, ``merged_nhpc_2017_v014.bc``,
-``merged_nhpc_2018_v100.bc``, ``merged_nhpc_2019_v029.bc``,
-``merged_nhpc_2020_v016.bc``, and ``merged_nhpc_2021_v010.bc``. They are loaded after
-the C kernels of the database.
+The ephemerides give the position of the spacecraft. The host loads its predicted
+ephemerides, the kernel sets named ``NH-SPK-PREDICTED``, and then its reconstructed
+ones, named ``NH-SPK-RECONSTRUCTED``, so that a reconstructed ephemeris takes precedence
+over a predicted one for the times it covers. The reconstructed ephemerides cover the
+launch through 2019 February 14, the last of them being
+``New-Horizons/SPK-reconstructed/nh_recon_arrokoth_od147_v01.bsp``, and the predicted
+ephemeris ``New-Horizons/SPK-predicted/nh_pred_alleph_od164.bsp`` covers the time from
+2019 January 1 on. Some of these files also give the positions of bodies near the spacecraft, such as
+Jupiter's moons, Pluto's moons, and Arrokoth, and for the times they cover these take
+precedence over the planetary ephemerides.
 
-The ephemerides give the position of the spacecraft. From 2007 September 7 to 2014
-December 8, during the cruise from Jupiter to Pluto, the database lists only predicted
-ephemerides of the spacecraft. The host therefore also loads the two reconstructed
-ephemerides of the cruise from fixed names in ``SPICE_PATH``:
-``New-Horizons/SPK-reconstructed/nh_recon_od077_v01.bsp``, through 2012 May 1, and
-``New-Horizons/SPK-reconstructed/nh_recon_od117_v01.bsp``, from then on. They take
-precedence over the predicted ephemerides for the times they cover. Both also give the
-positions of the planets, the first those of Jupiter's moons and the second, from 2013,
-those of Pluto's, and these take precedence over the planetary ephemerides.
+The C kernels give the pointing of the spacecraft. The host loads every C kernel of the
+spacecraft that the database lists. The kernel set ``NH-CK-RECONSTRUCTED`` gives the
+pointing through 2021, one file a year from
+``New-Horizons/CK-reconstructed/merged_nhpc_2006_v001.bc`` through
+``New-Horizons/CK-reconstructed/merged_nhpc_2021_v010.bc``.
 
-After 2015 September 27 the database lists only predicted ephemerides, which end in
-2019 August, and near the flyby of Arrokoth they give the position only relative to
-Arrokoth, whose own ephemeris the database does not list. The host therefore also loads
-two more ephemerides from fixed names in ``SPICE_PATH``: the predicted ephemeris from
-2019 January 1 on,
-``New-Horizons/SPK-predicted/nh_pred_alleph_od164.bsp``, and then the reconstructed
-ephemeris of 2015 September 27 through 2019 February 14,
-``New-Horizons/SPK-reconstructed/nh_recon_arrokoth_od147_v01.bsp``. They are loaded after
-the ephemerides of the database, so that each takes precedence over those for the times
-it covers, and the reconstructed one also takes precedence over the predicted one in the
-week that both cover. Together with the database, they give the position of the
-spacecraft for the whole mission. Both files also give the positions of the planets and
-of Arrokoth, and the reconstructed one those of Pluto's moons, and these take precedence
-over the planetary ephemerides for the times they cover.
+A database that lacks some of these kernels gives no position or no pointing for the
+times that they cover.
 
 Registering the host
 ====================
@@ -102,8 +87,8 @@ Initialization
 The first call to :meth:`~host_new_horizons.oops.lorri.NewHorizonsLORRI.from_file` or
 :meth:`~host_new_horizons.oops.lorri.NewHorizonsLORRI.from_index` loads the kernels,
 defines the camera's fields of view, and registers the camera frame. To use only the
-kernels that existed before a given date, or to furnish a metakernel instead of the
-kernels chosen from the database, call
+kernels released by a given date, or to furnish a metakernel instead of the kernels
+chosen from the database, call
 :meth:`~host_new_horizons.oops.lorri.NewHorizonsLORRI.initialize` before opening the
 first image:
 
@@ -116,17 +101,21 @@ first image:
 ``initialize`` takes two keywords, both optional and keyword-only:
 
 ``asof``
-    A date, in ISO form. Only SPICE kernels that existed before it are chosen from the
+    A date, in ISO form. Only SPICE kernels released on or before it are chosen from the
     database. The default, None, ignores the release dates.
 
 ``meta``
     The name of a metakernel. It is furnished in place of the kernels chosen from the
-    database and the ones that the host loads from fixed names. The default, None,
-    furnishes the host's own kernels.
+    database. The default, None, furnishes the host's own kernels.
 
-The C kernels and ephemerides that the host loads from fixed names have no release date,
-so they are loaded whatever the date. A metakernel replaces them, together with the
-kernels chosen from the database.
+With ``asof``, the ephemerides and C kernels released after the date are left out, so
+later images can lack a position or pointing. A date earlier than the release of every
+C kernel, 2015 March 12 for those listed above, raises ``ValueError``. The clock kernel
+is the newest one released by the date. ``new_horizons_3381.tsc`` was released on 2025
+August 7, so an earlier date selects an older clock kernel, whose times drift after the
+period it was made from: those of ``new-horizons_1280.tsc``, for example, drift after
+2016, by more than 70 ms in 2021, and the C kernels then give the pointing of a moment
+that far from the image.
 
 Later calls to :meth:`~host_new_horizons.oops.lorri.NewHorizonsLORRI.initialize` leave
 the first call's definitions and kernels as they are.
