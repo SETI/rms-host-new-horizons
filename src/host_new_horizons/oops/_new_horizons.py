@@ -29,6 +29,7 @@ class _NewHorizons:
         STOP_TIME (str): The end of the period whose kernels are furnished, as an ISO
             date.
         SPACECRAFT_ID (int): The NAIF ID of the New Horizons spacecraft.
+        ARROKOTH_ID (int): The NAIF ID of Arrokoth, 2014 MU69.
         PATH_ID (str): The ID of the spacecraft's registered Path.
         PCK_BODIES (list[int]): The NAIF IDs of the bodies whose PC kernels are
             furnished: the Jupiter and Pluto systems.
@@ -40,6 +41,7 @@ class _NewHorizons:
 
     SPACECRAFT_ID = -98
     PATH_ID = 'NEW HORIZONS'
+    ARROKOTH_ID = 2486958
 
     PCK_BODIES = ([5, 9] + list(range(501, 505)) + list(range(514, 517))
                   + list(range(901, 906)))
@@ -50,15 +52,17 @@ class _NewHorizons:
     def initialize(*, asof=None, meta=None):
         """Furnish the SPICE kernels of the New Horizons mission.
 
-        Defines the Solar System bodies and the Path of the spacecraft,
-        :attr:`PATH_ID`. Unless `meta` names a metakernel, the kernels come from the
-        spicedb database: the leap seconds, the PC kernels of :attr:`PCK_BODIES`, the
-        clock, frame and instrument kernels of the spacecraft, its predicted SP kernels
-        (the sets named NH-SPK-PREDICTED), then its reconstructed SP kernels (the sets
-        named NH-SPK-RECONSTRUCTED), which therefore take precedence over the predicted
-        ones where both cover a time, and its C kernels, each for the whole period from
-        :attr:`START_TIME` to :attr:`STOP_TIME`. After the first call, later calls to
-        this function are ignored.
+        Defines the Solar System bodies, Arrokoth as a small body, and the Path of the
+        spacecraft, :attr:`PATH_ID`. Unless `meta` names a metakernel, the kernels come
+        from the spicedb database: the leap seconds, the PC kernels of
+        :attr:`PCK_BODIES`, the clock, frame and instrument kernels of the spacecraft,
+        its predicted SP kernels (the sets named NH-SPK-PREDICTED), then its
+        reconstructed SP kernels (the sets named NH-SPK-RECONSTRUCTED), which therefore
+        take precedence over the predicted ones where both cover a time, and its C
+        kernels, each for the whole period from :attr:`START_TIME` to
+        :attr:`STOP_TIME`. Arrokoth's position comes from the spacecraft's SP kernels.
+
+        After the first call, later calls to this function are ignored.
 
         Parameters:
             asof (str, optional): Only use SPICE kernels released on or before this
@@ -78,6 +82,7 @@ class _NewHorizons:
         sc = _NewHorizons.SPACECRAFT_ID
 
         Body.define_solar_system(*time, asof=asof)
+        Body.define_small_body(_NewHorizons.ARROKOTH_ID, 'ARROKOTH')
 
         spicedb.open_db()
         try:

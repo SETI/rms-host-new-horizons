@@ -23,6 +23,13 @@ def test_initialize_defines_the_solar_system(fake_spice: FakeSpice) -> None:
     assert fake_spice.solar_system == [(MISSION, {'asof': '2020-01-01'})]
 
 
+def test_initialize_defines_arrokoth(fake_spice: FakeSpice) -> None:
+    """Arrokoth is defined as a small body by its NAIF ID."""
+
+    _NewHorizons.initialize()
+    assert fake_spice.small_bodies == [((2486958, 'ARROKOTH'), {})]
+
+
 def test_initialize_defines_the_spacecraft_path(fake_spice: FakeSpice) -> None:
     """The spacecraft path is registered relative to the barycenter."""
 

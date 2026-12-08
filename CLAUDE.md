@@ -70,8 +70,10 @@ described below.
   `__getattr__`, so that importing `host_new_horizons` does not import oops. Keep any
   import of `host_new_horizons.oops` out of `host_new_horizons/__init__.py`.
 - `_NewHorizons` is never instantiated; all its state lives in class attributes. Its
-  `initialize()` furnishes every kernel through spicedb at once, for the whole period
-  `START_TIME` to `STOP_TIME`, or a metakernel instead. Every kernel comes from the
+  `initialize()` defines Arrokoth (NAIF 2486958) with `Body.define_small_body`, whose
+  position the spacecraft's SPKs carry (no database row has that SPICE ID), and furnishes
+  every kernel through spicedb at once, for the whole period `START_TIME` to `STOP_TIME`,
+  or a metakernel instead. Every kernel comes from the
   database, by spicedb's own rules: `furnish_inst` with its default types (the newest
   clock kernel, `new_horizons_3381.tsc` without `asof`, and every FK and IK), the
   `NH-SPK-PREDICTED%` SPKs, then the `NH-SPK-RECONSTRUCTED%` SPKs so that they win, and

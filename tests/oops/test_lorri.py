@@ -653,6 +653,20 @@ def test_iof_calibration_of_a_body_named_apart_from_its_path(
     assert [calib.name for calib in obs.calibrations] == ['I/F']
 
 
+def test_iof_calibration_of_arrokoth(tmp_path: pathlib.Path, sun_path: oops.Path,
+                                     monkeypatch: pytest.MonkeyPatch) -> None:
+    """An image whose target is ARROKOTH, a body that initialization defines, gets its
+    calibration."""
+
+    monkeypatch.setattr(oops.Body, 'BODY_REGISTRY', dict(oops.Body.BODY_REGISTRY))
+    path = oops.path.FixedPath((44. * AU, 0., 0.), oops.Path.SSB, oops.Frame.J2000,
+                               path_id='ARROKOTH')
+    oops.Body('ARROKOTH', path, oops.Frame.J2000)
+    obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit'),
+                                            target='ARROKOTH'))
+    assert [calib.name for calib in obs.calibrations] == ['I/F']
+
+
 def test_iof_calibration_at_the_cadence_override(tmp_path: pathlib.Path,
                                                  sun_path: oops.Path) -> None:
     """The target's distance is taken at the middle of a cadence override."""

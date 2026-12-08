@@ -208,12 +208,16 @@ class FakeSpice:
     Attributes:
         solar_system (list[tuple[tuple, dict]]): The (args, kwargs) of each call to
             `Body.define_solar_system`.
+        small_bodies (list[tuple[tuple, dict]]): The (args, kwargs) of each call to
+            `Body.define_small_body`.
         spice_paths (list[tuple[str, str]]): The (path ID, origin) of each SpicePath.
         spice_frames (list[tuple[str, str]]): The (SPICE frame, frame ID) of each
             SpiceFrame.
     """
 
     solar_system: list[tuple[tuple[Any, ...], dict[str, Any]]] = field(
+        default_factory=list)
+    small_bodies: list[tuple[tuple[Any, ...], dict[str, Any]]] = field(
         default_factory=list)
     spice_paths: list[tuple[str, str]] = field(default_factory=list)
     spice_frames: list[tuple[str, str]] = field(default_factory=list)
@@ -246,6 +250,11 @@ def fake_spice(monkeypatch: pytest.MonkeyPatch) -> FakeSpice:
 
         fake.solar_system.append((args, kwargs))
 
+    def define_small_body(*args: Any, **kwargs: Any) -> None:
+        """Record the call without defining any body."""
+
+        fake.small_bodies.append((args, kwargs))
+
     def spice_path(spice_id: str, origin: str) -> oops.Path:
         """Record the call and return a fixed path at the origin."""
 
@@ -261,6 +270,7 @@ def fake_spice(monkeypatch: pytest.MonkeyPatch) -> FakeSpice:
 
     monkeypatch.setattr(oops.Body, 'define_solar_system',
                         staticmethod(define_solar_system))
+    monkeypatch.setattr(oops.Body, 'define_small_body', staticmethod(define_small_body))
     monkeypatch.setattr(oops.path, 'SpicePath', spice_path)
     monkeypatch.setattr(oops.frame, 'SpiceFrame', spice_frame)
 

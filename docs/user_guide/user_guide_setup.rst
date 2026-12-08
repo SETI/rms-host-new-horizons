@@ -51,9 +51,9 @@ over a predicted one for the times it covers. The reconstructed ephemerides cove
 launch through 2019 February 14, the last of them being
 ``New-Horizons/SPK-reconstructed/nh_recon_arrokoth_od147_v01.bsp``, and the predicted
 ephemeris ``New-Horizons/SPK-predicted/nh_pred_alleph_od164.bsp`` covers the time from
-2019 January 1 on. Some of these files also give the positions of bodies near the spacecraft, such as
-Jupiter's moons, Pluto's moons, and Arrokoth, and for the times they cover these take
-precedence over the planetary ephemerides.
+2019 January 1 on. Some of these files also give the positions of bodies near the
+spacecraft, such as Jupiter's moons, Pluto's moons, and Arrokoth, and for the times they
+cover these take precedence over the planetary ephemerides.
 
 The C kernels give the pointing of the spacecraft. The host loads every C kernel of the
 spacecraft that the database lists. The kernel set ``NH-CK-RECONSTRUCTED`` gives the
