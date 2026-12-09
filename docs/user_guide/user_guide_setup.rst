@@ -109,16 +109,16 @@ first image:
 
 ``asof``
     A date, in ISO form. Only SPICE kernels released on or before it are chosen from the
-    database. The default, None, ignores the release dates.
+    database; None, the default, ignores the release dates. A kind of kernel of which
+    none was released by the date is selected as without a date.
 
 ``meta``
     The name of a metakernel. It is furnished in place of the kernels chosen from the
     database. The default, None, furnishes the host's own kernels.
 
 With ``asof``, the ephemerides and C kernels released after the date are left out, so
-later images can lack a position or pointing. A date earlier than the release of every
-C kernel, 2015 March 12 for those listed above, raises ``ValueError``. The clock kernel
-is the newest one released by the date. ``new_horizons_3381.tsc`` was released on 2025
+later images can lack a position or pointing. The clock kernel is the newest one
+released by the date. ``new_horizons_3381.tsc`` was released on 2025
 August 7, so an earlier date selects an older clock kernel, whose times drift after the
 period it was made from: those of ``new-horizons_1280.tsc``, for example, drift after
 2016, by more than 70 ms in 2021, and the C kernels then give the pointing of a moment

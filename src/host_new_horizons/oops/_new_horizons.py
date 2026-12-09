@@ -74,13 +74,11 @@ class _NewHorizons:
 
         Parameters:
             asof (str, optional): Only use SPICE kernels released on or before this
-                date; None to ignore. The clock kernel is the newest released by then.
+                date; None to ignore. A kind of kernel of which none was released by
+                the date is selected as without a date. The clock kernel is the newest
+                released by the date, so an early date selects an older clock kernel.
             meta (str, optional): The name of a metakernel to furnish instead of the
                 kernels selected from the database.
-
-        Raises:
-            ValueError: If `asof` is earlier than the release of every C kernel of the
-                spacecraft that the database lists.
         """
 
         if _NewHorizons.initialized:

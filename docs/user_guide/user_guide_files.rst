@@ -124,8 +124,25 @@ The standard OOPS overrides, ``target``, ``lightsource``, ``path``, ``frame``,
 ``cadence``, ``fov``, ``calibrations``, ``timeshift``, ``navigation``, ``tracker``, and
 ``parallel``, replace what the host would otherwise build. They are listed with
 :meth:`~host_new_horizons.oops.lorri.NewHorizonsLORRI.from_file`. A ``frame`` override,
-such as a :class:`~oops.frame.Cmatrix`, is used as it is given. Any other keyword raises
-:exc:`TypeError`, so that a misspelled argument is not silently ignored.
+such as a :class:`~oops.frame.Cmatrix`, is used as it is given. ``tracker`` and
+``parallel`` cannot both be given.
+
+To start from a pointing offset in pixels, *(du, dv)*, convert it to angles with the
+field of view and pass it as ``navigation``:
+
+.. code-block:: python
+
+   from host_new_horizons import NewHorizonsLORRI
+
+   path = 'NHJULO_2001/data/20070110_003071/lor_0030713591_0x633_sci.fit'
+   (du, dv) = (3.5, -2.0)      # the offset in pixels
+
+   obs = NewHorizonsLORRI.from_file(path, astrometry=True)
+   obs = NewHorizonsLORRI.from_file(
+       path, navigation=obs.fov.offset_angles_from_duv((du, dv)))
+
+Any other keyword raises :exc:`TypeError`, so that a misspelled argument is not
+silently ignored.
 
 Reading a file through oops.Host
 ================================

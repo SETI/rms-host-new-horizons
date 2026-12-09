@@ -81,8 +81,8 @@ described below.
   kernels, the reconstructed SPKs of the cruise and of the Arrokoth phase, and the
   predicted SPK `nh_pred_alleph_od164.bsp`, which also covers the Sun and the planetary
   barycenters from 1993 to 2050 and, furnished after the planetary SPKs, replaces them for
-  those bodies over that span (target directions from the spacecraft are unchanged). `asof` applies to all of them; one before
-  every C kernel's release (2015-03-12) makes `furnish_ck` raise ValueError.
+  those bodies over that span (target directions from the spacecraft are unchanged). `asof` applies to all of them; a kind of kernel of which none was released by the
+  date is selected as without a date.
   `NewHorizonsLORRI.initialize()`
   (keywords `asof` and `meta` only) calls it, builds the FOVs, and registers the camera
   frame `NH_LORRI`, a `Cmatrix` that flips the y and z axes of the SPICE frame

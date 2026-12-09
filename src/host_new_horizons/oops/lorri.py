@@ -387,7 +387,8 @@ class NewHorizonsLORRI(oops.Host):
             fov (oops.FOV, optional): Override for the default FOV of the observing
                 instrument.
             calibrations (oops.Calibration | list[oops.Calibration], optional): Override
-                for the calibration or list of calibrations; an empty list for none.
+                for the calibration or list of calibrations; None keeps the host's
+                calibrations and an empty list gives none.
             timeshift (tuple[float, str], optional): Assign a Fittable time shift to one
                 or more attributes of the Observation. The first item is the initial time
                 shift in seconds. The second item is a string indicating which attributes
@@ -414,9 +415,10 @@ class NewHorizonsLORRI(oops.Host):
             Snapshot | tuple[Snapshot, ...]: The observation, or the tuple that a slice in
             `select` chooses, with the subfields `target`, `lightsource`, `calibrations`,
             `dict`, `host` ("New Horizons"), `instrument` ("LORRI"), `spice_kernels`
-            (the basenames of the furnished kernels that apply to the observation: those
-            of the spacecraft, the instrument and the bodies that cover its time, with
-            the C kernels left out if `frame` is given or `pointing` is not "spice"),
+            (the basenames of the furnished SPICE kernels that apply to the
+            observation: those of the spacecraft, the instrument and the bodies that
+            cover its time, with the C kernels left out if `frame` is given or `pointing`
+            is not "spice"),
             `spice_to_frame` (diag(1,-1,-1), from the SPICE frame to the camera frame),
             `spice_frame_name` ("NH_LORRI"), `spice_frame_id` (-98300), `ck_object_id`
             (-98000), `ck_sclk_id` (-98) and `spice_frame_is_frozen` (False), and these
@@ -614,7 +616,8 @@ class NewHorizonsLORRI(oops.Host):
                 observation.
             fov (oops.FOV, optional): Override for the FOV of every observation.
             calibrations (oops.Calibration | list[oops.Calibration], optional): Override
-                for the calibration or list of calibrations.
+                for the calibration or list of calibrations; None keeps the host's
+                calibrations and an empty list gives none.
             timeshift (tuple[float, str], optional): Assign a Fittable time shift to one
                 or more attributes of the Observation. The first item is the initial time
                 shift in seconds. The second item is a string indicating which attributes
@@ -642,7 +645,8 @@ class NewHorizonsLORRI(oops.Host):
             per filtered row of the index, in the index's order, or the tuple that a
             slice in `select` chooses from it. Each has the subfields `target`,
             `lightsource`, `calibrations`, `dict`, `host`, `instrument`, `spice_kernels`
-            (with the C kernels left out if `frame` is given), `filepath`, `basename`,
+            (the basenames of the furnished SPICE kernels that apply to the observation,
+            with the C kernels left out if `frame` is given), `filepath`, `basename`,
             `spice_to_frame`, `spice_frame_name`, `spice_frame_id`, `ck_object_id`,
             `ck_sclk_id` and `spice_frame_is_frozen`, as for :meth:`from_file`, and
             `spacecraft_clock_start_count` and `spacecraft_clock_stop_count` as the
@@ -1462,13 +1466,11 @@ class NewHorizonsLORRI(oops.Host):
 
         Parameters:
             asof (str, optional): Only use SPICE kernels released on or before this
-                date; None to ignore. The clock kernel is the newest released by then.
+                date; None to ignore. A kind of kernel of which none was released by
+                the date is selected as without a date. The clock kernel is the newest
+                released by the date, so an early date selects an older clock kernel.
             meta (str, optional): The name of a metakernel to furnish instead of the
                 kernels selected from the database.
-
-        Raises:
-            ValueError: If `asof` is earlier than the release of every C kernel of the
-                spacecraft that the database lists.
         """
 
         if NewHorizonsLORRI._initialized:

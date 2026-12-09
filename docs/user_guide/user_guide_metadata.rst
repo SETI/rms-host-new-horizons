@@ -137,7 +137,7 @@ read is absent.
    * - ``host``, ``instrument``
      - ``"New Horizons"`` and ``"LORRI"``.
    * - ``spice_kernels``
-     - The basenames of the furnished SPICE kernels that apply to the image: those of the
+     - The basenames of the furnished SPICE kernels that apply to the observation: those of the
        spacecraft, of the LORRI instrument, and of the bodies, that cover the time of the
        exposure. The C kernels are left out if a ``frame`` override is given or
        ``pointing`` is not ``"spice"``, because the pointing then does not come from them.
