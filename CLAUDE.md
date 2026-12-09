@@ -30,11 +30,6 @@ described below.
   (`-W -n`), codespell and PyMarkdown. `ruff format` is disabled.
   `.github/workflows/run-tests.yml` runs the same set. `scripts/setup-venv.sh` builds the
   `venv/` that the scripts expect; set `VENV` to use another.
-- Until rms-oops has a release with the host contract that this package uses (the
-  streaming `_index_rows`, `_set_path_attributes`), `pyproject.toml` installs rms-oops
-  from the branch of its open pull request, so that CI can run. That line becomes a
-  versioned requirement once the release is out, and before this package is published,
-  because PyPI refuses a package with a direct URL dependency.
 - The type information is published in two stubs: `host_new_horizons/__init__.pyi`
   declares `NewHorizonsLORRI` in full, and `host_new_horizons/oops/__init__.pyi`
   re-exports it. `stubtest` checks them against the runtime in the check script and in CI,
