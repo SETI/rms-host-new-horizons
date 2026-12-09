@@ -132,10 +132,11 @@ class _NewHorizons:
         if not ck:
             types = [t for t in spicedb.KERNEL_TYPE_SORT_ORDER if t != 'CK']
 
-        # spicedb compares times in seconds TAI
+        # spicedb compares times in seconds TAI. No spacecraft is named, because
+        # used_basenames adds it to the bodies, and with an empty list of bodies every
+        # body counts; the instrument alone brings in the C kernels.
         time_tai = tuple(julian.tai_from_tdb(t) for t in time)
-        return spicedb.used_basenames(types=types, time=time_tai, inst='lorri',
-                                      sc=_NewHorizons.SPACECRAFT_ID, bodies=[])
+        return spicedb.used_basenames(types=types, time=time_tai, inst='lorri', bodies=[])
 
     @staticmethod
     def _reset():

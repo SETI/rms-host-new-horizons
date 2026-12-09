@@ -91,15 +91,15 @@ def test_initialize_closes_the_database_after_a_failure(fake_spicedb: FakeSpiceD
     assert fake_spicedb.calls[-1][0] == 'close_db'
 
 
-def test_used_kernels_asks_spicedb_by_tai_for_the_spacecraft(
+def test_used_kernels_asks_spicedb_by_tai_for_every_body(
         fake_spicedb: FakeSpiceDB) -> None:
-    """The kernels are those of the spacecraft and LORRI over the time, in TAI."""
+    """The kernels are those of LORRI and of every body over the time, in TAI."""
 
     tdb = julian.tdb_from_iso('2015-07-14T11:49:00')
     assert _NewHorizons.used_kernels((tdb, tdb + 1.)) == fake_spicedb.used
     assert fake_spicedb.named('used_basenames') == [((), {
         'types': None, 'time': (julian.tai_from_tdb(tdb), julian.tai_from_tdb(tdb + 1.)),
-        'inst': 'lorri', 'sc': -98, 'bodies': []})]
+        'inst': 'lorri', 'bodies': []})]
 
 
 def test_used_kernels_leaves_out_the_cks_on_request(fake_spicedb: FakeSpiceDB) -> None:
