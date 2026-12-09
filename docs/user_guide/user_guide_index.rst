@@ -128,8 +128,8 @@ Its subfields are:
     ``image_url``, ``image_abspath``, ``label_url``, or ``label_abspath``.
 
 ``host``, ``instrument``, and ``spice_kernels``
-    The same as for an image (see :doc:`user_guide_metadata`), except that the C kernels
-    are left out of ``spice_kernels`` only if a ``frame`` override is given.
+    The same as for an image (see :doc:`user_guide_metadata`). A ``frame`` override
+    leaves the C kernels out of ``spice_kernels``.
 
 ``spacecraft_clock_start_count`` and ``spacecraft_clock_stop_count``
     The clock counts as the row gives them, with the index's partition.
