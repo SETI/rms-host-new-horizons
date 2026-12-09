@@ -386,8 +386,8 @@ class NewHorizonsLORRI(oops.Host):
                 observation.
             fov (oops.FOV, optional): Override for the default FOV of the observing
                 instrument.
-            calibrations (oops.Calibration | list[oops.Calibration], optional): Override
-                for the calibration or list of calibrations; None keeps the host's
+            calibrations (oops.Calibration | list[oops.Calibration], optional): The
+                calibrations to attach in place of the host's. None keeps the host's
                 calibrations and an empty list gives none.
             timeshift (tuple[float, str], optional): Assign a Fittable time shift to one
                 or more attributes of the Observation. The first item is the initial time
@@ -615,8 +615,8 @@ class NewHorizonsLORRI(oops.Host):
             cadence (oops.Cadence, optional): Override for the Cadence of every
                 observation.
             fov (oops.FOV, optional): Override for the FOV of every observation.
-            calibrations (oops.Calibration | list[oops.Calibration], optional): Override
-                for the calibration or list of calibrations; None keeps the host's
+            calibrations (oops.Calibration | list[oops.Calibration], optional): The
+                calibrations to attach in place of the host's. None keeps the host's
                 calibrations and an empty list gives none.
             timeshift (tuple[float, str], optional): Assign a Fittable time shift to one
                 or more attributes of the Observation. The first item is the initial time
