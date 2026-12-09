@@ -73,21 +73,20 @@ described below.
   `initialize()` defines Arrokoth (NAIF 2486958) with `Body.define_small_body`, whose
   position the spacecraft's SPKs carry (no database row has that SPICE ID), and furnishes
   every kernel through spicedb at once, for the whole period `START_TIME` to `STOP_TIME`,
-  or a metakernel instead. Every kernel comes from the
-  database, by spicedb's own rules: `furnish_inst` with its default types (the newest
-  clock kernel, `new_horizons_3381.tsc` without `asof`, and every FK and IK), the
-  `NH-SPK-PREDICTED%` SPKs, then the `NH-SPK-RECONSTRUCTED%` SPKs so that they win, and
-  every C kernel of -98. The host relies on the database's rows for the 2016-2021 C
-  kernels, the reconstructed SPKs of the cruise and of the Arrokoth phase, and the
-  predicted SPK `nh_pred_alleph_od164.bsp`, which also covers the Sun and the planetary
-  barycenters from 1993 to 2050 and, furnished after the planetary SPKs, replaces them for
-  those bodies over that span (target directions from the spacecraft are unchanged). `asof` applies to all of them; a kind of kernel of which none was released by the
-  date is selected as without a date.
-  `NewHorizonsLORRI.initialize()`
-  (keywords `asof` and `meta` only) calls it, builds the FOVs, and registers the camera
-  frame `NH_LORRI`, a `Cmatrix` that flips the y and z axes of the SPICE frame
-  registered as `NH_LORRI_FLIPPED`. It is idempotent, and `from_file()` and
-  `from_index()` call it.
+  or a metakernel instead. Every kernel comes from the database, by spicedb's own rules:
+  `furnish_inst` with its default types (the newest clock kernel, `new_horizons_3381.tsc`
+  without `asof`, and every FK and IK), the `NH-SPK-PREDICTED%` SPKs, then the
+  `NH-SPK-RECONSTRUCTED%` SPKs so that they win, and every C kernel of -98. The host
+  relies on the database's rows for the 2016-2021 C kernels, the reconstructed SPKs of the
+  cruise and of the Arrokoth phase, and the predicted SPK `nh_pred_alleph_od164.bsp`,
+  which also covers the Sun and the planetary barycenters from 1993 to 2050 and, furnished
+  after the planetary SPKs, replaces them for those bodies over that span (target
+  directions from the spacecraft are unchanged). `asof` applies to all of them; a kind of
+  kernel of which none was released by the date is selected as without a date.
+  `NewHorizonsLORRI.initialize()` (keywords `asof` and `meta` only) calls it, builds the
+  FOVs, and registers the camera frame `NH_LORRI`, a `Cmatrix` that flips the y and z axes
+  of the SPICE frame registered as `NH_LORRI_FLIPPED`. It is idempotent, and `from_file()`
+  and `from_index()` call it.
 - Every read of a label or a FITS file goes through one function, `_read()`, which
   reads the files (`_read_and_interpret()`), checks them (a FITS file that ends early,
   a primary array that is not one band, an array whose shape is not the label's IMAGE
