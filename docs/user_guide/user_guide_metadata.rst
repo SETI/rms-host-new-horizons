@@ -65,7 +65,9 @@ from the same label, for every image:
      - PDS3 label
      - The header's ``SPCCBTNM`` is the data pipeline's guess at the target, such as
        ``FJUPITER`` for Jupiter, ``ANSA`` for Jupiter's rings, or a pointing such as
-       ``RADEC=270.66,-14.63=P4`` for Kerberos.
+       ``RADEC=270.66,-14.63=P4`` for Kerberos. A read of the FITS file without its label
+       whose header guess is not a body name, such as ``FJUPITER`` or ``ANSA``, gives a
+       target that is not a body, so such a read needs a ``target`` override.
    * - ``SPACECRAFT_CLOCK_START_COUNT`` and ``SPACECRAFT_CLOCK_STOP_COUNT``
      - PDS3 label
      - The two agree with the header's counts.
@@ -138,8 +140,10 @@ read is absent.
      - ``"New Horizons"`` and ``"LORRI"``.
    * - ``spice_kernels``
      - The basenames of the furnished SPICE kernels that apply to the observation: those of the
-       spacecraft, of the LORRI instrument, and of the bodies, that cover the time of the
-       exposure. The C kernels are left out if a ``frame`` override is given or
+       spacecraft, of the LORRI instrument, and of the bodies of the encounter of the
+       exposure's time, that cover that time. Those bodies are the Jupiter system (the
+       planet, its barycenter, and its loaded moons) before 2010 January 1 UTC, the Pluto
+       system from then until 2017 January 1 UTC, and Arrokoth from then on. The C kernels are left out if a ``frame`` override is given or
        ``pointing`` is not ``"spice"``, because the pointing then does not come from them.
    * - ``spacecraft_clock_start_count``, ``spacecraft_clock_stop_count``
      - ``SPACECRAFT_CLOCK_START_COUNT`` and ``SPACECRAFT_CLOCK_STOP_COUNT``, described

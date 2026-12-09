@@ -11,6 +11,8 @@ import spicedb
 from conftest import FakeSpice, FakeSpiceDB
 from pdsparser import Pds3Label
 
+import oops
+
 from host_new_horizons.oops._new_horizons import _NewHorizons, _label_dict
 
 MISSION = ('2006-01-19', '2022-01-01')
@@ -91,15 +93,76 @@ def test_initialize_closes_the_database_after_a_failure(fake_spicedb: FakeSpiceD
     assert fake_spicedb.calls[-1][0] == 'close_db'
 
 
-def test_used_kernels_asks_spicedb_by_tai_for_every_body(
-        fake_spicedb: FakeSpiceDB) -> None:
-    """The kernels are those of LORRI and of every body over the time, in TAI."""
+def test_used_kernels_asks_spicedb_by_tai_for_the_encounter(
+        fake_spicedb: FakeSpiceDB, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The kernels are those of the spacecraft, LORRI, and the Jupiter system over the
+    time, in TAI, for a time of the Jupiter encounter."""
 
-    tdb = julian.tdb_from_iso('2015-07-14T11:49:00')
+    monkeypatch.setattr(oops.Body, 'JUPITER_MOONS_LOADED', [501, 502])
+    tdb = julian.tdb_from_iso('2007-02-28T05:43:00')
     assert _NewHorizons.used_kernels((tdb, tdb + 1.)) == fake_spicedb.used
     assert fake_spicedb.named('used_basenames') == [((), {
         'types': None, 'time': (julian.tai_from_tdb(tdb), julian.tai_from_tdb(tdb + 1.)),
-        'inst': 'lorri', 'bodies': []})]
+        'inst': 'lorri', 'sc': -98, 'bodies': [5, 599, 501, 502]})]
+
+
+def used_bodies(fake_spicedb: FakeSpiceDB, iso: str) -> list[int]:
+    """The bodies that used_kernels() passes for a one-second time at a UTC time."""
+
+    tdb = julian.tdb_from_iso(iso)
+    _NewHorizons.used_kernels((tdb, tdb + 1.))
+    bodies: list[int] = fake_spicedb.named('used_basenames')[-1][1]['bodies']
+    return bodies
+
+
+def test_used_kernels_in_the_pluto_period(fake_spicedb: FakeSpiceDB,
+                                          monkeypatch: pytest.MonkeyPatch) -> None:
+    """The Pluto system's planet, barycenter and loaded moons are asked for."""
+
+    monkeypatch.setattr(oops.Body, 'PLUTO_MOONS_LOADED', [901, 902])
+    assert used_bodies(fake_spicedb, '2015-07-14T11:49:00') == [9, 999, 901, 902]
+
+
+def test_used_kernels_in_the_arrokoth_period(fake_spicedb: FakeSpiceDB) -> None:
+    """Arrokoth alone is asked for."""
+
+    assert used_bodies(fake_spicedb, '2019-01-01T05:33:00') == [2486958]
+
+
+@pytest.mark.parametrize(('iso', 'expected'), [
+    ('2009-12-31T23:59:00', [5, 599]),
+    ('2010-01-01T00:00:00', [9, 999]),
+    ('2016-12-31T23:59:00', [9, 999]),
+    ('2017-01-01T00:00:00', [2486958]),
+], ids=['before-pluto', 'pluto-start', 'before-arrokoth', 'arrokoth-start'])
+def test_used_kernels_boundaries(fake_spicedb: FakeSpiceDB, iso: str,
+                                 expected: list[int]) -> None:
+    """The periods split at the UTC dates of the two constants."""
+
+    assert used_bodies(fake_spicedb, iso) == expected
+
+
+def test_arrokoth_has_no_surface(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Whatever surface the oops definition of Arrokoth gives it is replaced by a null
+    surface of radius zero on its own path and frame."""
+
+    def define(spice_id: int, name: str) -> None:
+        """Define the body with the 1 km spheroid that oops falls back to."""
+
+        path = oops.path.FixedPath((0., 0., 0.), oops.Path.SSB, oops.Frame.J2000,
+                                   path_id=name)
+        body = oops.Body(name, path, oops.Frame.J2000)
+        spheroid = oops.surface.Spheroid(path, oops.Frame.J2000, (1., 1.))
+        body.apply_surface(spheroid, 1., 1.)
+
+    monkeypatch.setattr(oops.Body, 'define_small_body', staticmethod(define))
+    _NewHorizons.initialize()
+    arrokoth = oops.Body.lookup('ARROKOTH')
+    assert isinstance(arrokoth.surface, oops.surface.NullSurface)
+    assert arrokoth.surface.origin == arrokoth.path
+    assert arrokoth.surface.frame == arrokoth.frame
+    assert arrokoth.radius == 0.
+    assert arrokoth.inner_radius == 0.
 
 
 def test_used_kernels_leaves_out_the_cks_on_request(fake_spicedb: FakeSpiceDB) -> None:

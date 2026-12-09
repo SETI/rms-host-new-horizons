@@ -251,9 +251,15 @@ def fake_spice(monkeypatch: pytest.MonkeyPatch) -> FakeSpice:
         fake.solar_system.append((args, kwargs))
 
     def define_small_body(*args: Any, **kwargs: Any) -> None:
-        """Record the call without defining any body."""
+        """Record the call and define a body of that name at the origin, unless a test
+        has defined one."""
 
         fake.small_bodies.append((args, kwargs))
+        name = args[1]
+        if not oops.Body.exists(name):
+            path = oops.path.FixedPath((0., 0., 0.), oops.Path.SSB, oops.Frame.J2000,
+                                       path_id=name)
+            oops.Body(name, path, oops.Frame.J2000)
 
     def spice_path(spice_id: str, origin: str) -> oops.Path:
         """Record the call and return a fixed path at the origin."""
@@ -277,6 +283,7 @@ def fake_spice(monkeypatch: pytest.MonkeyPatch) -> FakeSpice:
     # Each copy is made from items(), which works whether a pool is a plain dictionary
     # or a WeakValueDictionary, from which garbage collection can remove a member during
     # a copy made by dict()
+    monkeypatch.setattr(oops.Body, 'BODY_REGISTRY', dict(oops.Body.BODY_REGISTRY))
     monkeypatch.setattr(oops.Path, '_PATH_REGISTRY',
                         dict(oops.Path._PATH_REGISTRY.items()))
     monkeypatch.setattr(oops.Path, '_PATH_CACHE', dict(oops.Path._PATH_CACHE.items()))

@@ -72,8 +72,9 @@ It also has none when the exposure is zero, and when the target has no ephemeris
 registered path in OOPS, or no position in the SPICE kernels at that time. The host
 defines Arrokoth as a body, with the positions that the spacecraft's ephemerides give
 after the Pluto flyby (see :doc:`user_guide_setup`), so an image of Arrokoth has its
-calibration and its backplanes. The host defines no other small body and loads no kernels
-for one, so the other minor planets and Kuiper Belt objects that the mission imaged have
+position and its calibration. Arrokoth has no surface, because the kernels give no shape
+for it, so surface backplanes are not available for it. The host defines no other small body and
+loads no kernels for one, so the other minor planets and Kuiper Belt objects that the mission imaged have
 no calibration unless the caller defines their paths in OOPS and furnishes the kernels
 that they need. Index rows have none, because the tables do
 not give RSOLAR. The ``calibrations`` override supplies a calibration in every case, and

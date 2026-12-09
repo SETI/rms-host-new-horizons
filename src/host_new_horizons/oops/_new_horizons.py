@@ -11,12 +11,14 @@ writes.
 import datetime as dt
 import re
 
+import cspyce
 import julian
 import spicedb
 
 import oops
 
 from oops.body import Body
+from oops.surface import NullSurface
 from pdsparser import Pds3Label
 
 
@@ -30,6 +32,11 @@ class _NewHorizons:
             date.
         SPACECRAFT_ID (int): The NAIF ID of the New Horizons spacecraft.
         ARROKOTH_ID (int): The NAIF ID of Arrokoth, 2014 MU69.
+        PLUTO_PHASE_START (str): The UTC date, as an ISO date, at which the Pluto
+            encounter's bodies take over from those of the Jupiter encounter in
+            :meth:`used_kernels`.
+        ARROKOTH_PHASE_START (str): The UTC date, as an ISO date, at which Arrokoth takes
+            over from the Pluto system in :meth:`used_kernels`.
         PATH_ID (str): The ID of the spacecraft's registered Path.
         PCK_BODIES (list[int]): The NAIF IDs of the bodies whose PC kernels are
             furnished: the Jupiter and Pluto systems.
@@ -43,6 +50,12 @@ class _NewHorizons:
     PATH_ID = 'NEW HORIZONS'
     ARROKOTH_ID = 2486958
 
+    # These two dates split the cruise between the encounters: the Jupiter system for
+    # times before the first, Pluto from the first to the second, and Arrokoth from the
+    # second on. Both fall in the long cruise, far from any encounter.
+    PLUTO_PHASE_START    = '2010-01-01'
+    ARROKOTH_PHASE_START = '2017-01-01'
+
     PCK_BODIES = ([5, 9] + list(range(501, 505)) + list(range(514, 517))
                   + list(range(901, 906)))
 
@@ -52,15 +65,17 @@ class _NewHorizons:
     def initialize(*, asof=None, meta=None):
         """Furnish the SPICE kernels of the New Horizons mission.
 
-        Defines the Solar System bodies, Arrokoth as a small body, and the Path of the
-        spacecraft, :attr:`PATH_ID`. Unless `meta` names a metakernel, the kernels come
-        from the spicedb database: the leap seconds, the PC kernels of
-        :attr:`PCK_BODIES`, the clock, frame and instrument kernels of the spacecraft,
-        its predicted SP kernels (the sets named NH-SPK-PREDICTED), then its
+        Defines the Solar System bodies, Arrokoth as a body with a position and no
+        surface, and the Path of the spacecraft, :attr:`PATH_ID`. Unless `meta` names a
+        metakernel, the kernels come from the spicedb database: the leap seconds, the PC
+        kernels of :attr:`PCK_BODIES`, the clock, frame and instrument kernels of the
+        spacecraft, its predicted SP kernels (the sets named NH-SPK-PREDICTED), then its
         reconstructed SP kernels (the sets named NH-SPK-RECONSTRUCTED), which therefore
         take precedence over the predicted ones where both cover a time, and its C
         kernels, each for the whole period from :attr:`START_TIME` to
         :attr:`STOP_TIME`. Arrokoth's position comes from the spacecraft's SP kernels.
+        The kernels give no shape for Arrokoth, so it has a null surface of radius zero,
+        and surface backplanes are not available for it.
 
         The predicted SP kernel nh_pred_alleph_od164.bsp, gives the spacecraft from
         2019, but it also gives the Sun and the planetary barycenters from 1993 to 2050.
@@ -89,6 +104,11 @@ class _NewHorizons:
 
         Body.define_solar_system(*time, asof=asof)
         Body.define_small_body(_NewHorizons.ARROKOTH_ID, 'ARROKOTH')
+
+        # The kernels give Arrokoth no radii, so oops would fall back to a sphere of
+        # radius 1 km, and a surface backplane would be wrong without any error
+        arrokoth = Body.lookup('ARROKOTH')
+        arrokoth.apply_surface(NullSurface(arrokoth.path, arrokoth.frame), 0., 0.)
 
         spicedb.open_db()
         try:
@@ -123,18 +143,39 @@ class _NewHorizons:
         Returns:
             list[str]: The basenames of the furnished kernels that apply to the
             observation: those of the spacecraft and of the LORRI instrument, and those
-            of any body, that cover the time.
+            of the bodies of the encounter that contains the start of the time, that
+            cover the time. The bodies are the Jupiter system (the planet, its
+            barycenter, and its loaded moons) before :attr:`PLUTO_PHASE_START`, the Pluto
+            system from then until :attr:`ARROKOTH_PHASE_START`, and Arrokoth from then
+            on.
         """
+
+        # The encounter of the start of the time, by the UTC date
+        start = julian.tai_from_tdb(time[0])
+        if start < julian.tai_from_iso(_NewHorizons.PLUTO_PHASE_START):
+            targets = ['JUPITER']
+        elif start < julian.tai_from_iso(_NewHorizons.ARROKOTH_PHASE_START):
+            targets = ['PLUTO']
+        else:
+            targets = []
+
+        # A planet's system: the planet, its barycenter, and its loaded moons
+        bodies = []
+        for target in targets:
+            body = cspyce.bodn2c(target)
+            bodies += [body // 100, body]
+            bodies += getattr(Body, target + '_MOONS_LOADED', [])
+        if not targets:
+            bodies = [_NewHorizons.ARROKOTH_ID]
 
         types = None
         if not ck:
             types = [t for t in spicedb.KERNEL_TYPE_SORT_ORDER if t != 'CK']
 
-        # spicedb compares times in seconds TAI. No spacecraft is named, because
-        # used_basenames adds it to the bodies, and with an empty list of bodies every
-        # body counts; the instrument alone brings in the C kernels.
+        # spicedb compares times in seconds TAI
         time_tai = tuple(julian.tai_from_tdb(t) for t in time)
-        return spicedb.used_basenames(types=types, time=time_tai, inst='lorri', bodies=[])
+        return spicedb.used_basenames(types=types, time=time_tai, inst='lorri',
+                                      sc=_NewHorizons.SPACECRAFT_ID, bodies=bodies)
 
     @staticmethod
     def _reset():

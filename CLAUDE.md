@@ -71,7 +71,9 @@ described below.
   import of `host_new_horizons.oops` out of `host_new_horizons/__init__.py`.
 - `_NewHorizons` is never instantiated; all its state lives in class attributes. Its
   `initialize()` defines Arrokoth (NAIF 2486958) with `Body.define_small_body`, whose
-  position the spacecraft's SPKs carry (no database row has that SPICE ID), and furnishes
+  position the spacecraft's SPKs carry (no database row has that SPICE ID), then gives it a
+  `NullSurface` of radius zero, because the kernels give no shape and oops would otherwise
+  fall back to a 1 km sphere, and furnishes
   every kernel through spicedb at once, for the whole period `START_TIME` to `STOP_TIME`,
   or a metakernel instead. Every kernel comes from the database, by spicedb's own rules:
   `furnish_inst` with its default types (the newest clock kernel, `new_horizons_3381.tsc`
@@ -145,7 +147,10 @@ described below.
   observation itself. The host gives its observation no name, so a name raises
   `OopsValueError`.
 - Every observation carries the subfields `host` ("New Horizons"), `instrument` ("LORRI")
-  and `spice_kernels` (`_NewHorizons.used_kernels()`, which leaves out the C kernels when
+  and `spice_kernels` (`_NewHorizons.used_kernels()`, which lists the kernels of the
+  spacecraft, LORRI, and the bodies of the encounter of the observation's time: the Jupiter
+  system before `PLUTO_PHASE_START`, the Pluto system until `ARROKOTH_PHASE_START`, and
+  Arrokoth after it. It leaves out the C kernels when
   the pointing does not come from them: a `frame` override, or `pointing` other than
   "spice"), set in `_insert_common_subfields()`.
 - Running anything needs SPICE kernels through `spicedb` (`SPICE_PATH`, or
