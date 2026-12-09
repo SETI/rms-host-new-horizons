@@ -375,10 +375,25 @@ def test_missing_exposure(tmp_path: pathlib.Path) -> None:
 
 def test_missing_start_time(tmp_path: pathlib.Path) -> None:
     """A FITS file without SPCSCET, and so without a start time, raises
-    HostFormatError."""
+    HostFormatError naming the keyword."""
 
-    with pytest.raises(oops.host.HostFormatError, match="KeyError: 'START_TIME'"):
+    with pytest.raises(oops.host.HostFormatError, match=r'lacks SPCSCET, which'):
         NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit', SPCSCET=None))
+
+
+def test_missing_exposure_time_in_the_header(tmp_path: pathlib.Path) -> None:
+    """A FITS file without EXPTIME raises HostFormatError naming the keyword."""
+
+    with pytest.raises(oops.host.HostFormatError, match=r'lacks EXPTIME, which'):
+        NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit', EXPTIME=None))
+
+
+def test_missing_both_time_keywords_in_the_header(tmp_path: pathlib.Path) -> None:
+    """A FITS file without SPCSCET and EXPTIME names both."""
+
+    path = write_fits(tmp_path / 'a.fit', SPCSCET=None, EXPTIME=None)
+    with pytest.raises(oops.host.HostFormatError, match=r'lacks SPCSCET and EXPTIME'):
+        NewHorizonsLORRI.from_file(path)
 
 
 def test_unsupported_image_size(tmp_path: pathlib.Path) -> None:

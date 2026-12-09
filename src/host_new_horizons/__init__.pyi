@@ -74,10 +74,11 @@ class NewHorizonsLORRI(Host):
     ) -> Snapshot | tuple[Snapshot, ...]: ...
     # Every row is one Snapshot of a Ring-Moon Systems Node metadata index, read with its
     # supplement; supplement=None without row_dicts raises oops.host.HostIndexError. The
-    # call reads only the labels; the iterator reads the index and its supplement 100
-    # rows at a time, pairs each index row with the supplement row of the same file, and
-    # builds each row's Snapshot when it reaches the row. Host takes **kwargs here too,
-    # and the runtime does not, so that Python refuses a keyword not listed.
+    # call reads the labels and furnishes the SPICE kernels; the iterator reads the index
+    # and its supplement 100 rows at a time, pairs each index row with the supplement row
+    # of the same file, and builds each row's Snapshot when it reaches the row. Host takes
+    # **kwargs here too, and the runtime does not, so that Python refuses a keyword not
+    # listed.
     @overload  # type: ignore[override]
     @staticmethod
     def from_index(

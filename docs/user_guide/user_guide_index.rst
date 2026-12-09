@@ -8,8 +8,9 @@ index tables and leaves the images unopened, which makes it much faster than ope
 volume's images one at a time.
 
 It returns an iterator, which gives the Snapshots row by row, in the order of the index.
-The call itself checks the arguments and reads the PDS3 labels of the index and its
-supplement, so a wrong argument or a label that cannot be read raises an error at once.
+The call itself checks the arguments, reads the PDS3 labels of the index and its
+supplement, and furnishes the SPICE kernels, so a wrong argument, a label that cannot be
+read, or a kernel failure raises an error at once.
 The rows are read as the iteration proceeds, 100 at a time, and each row's Snapshot is
 built when the iteration reaches that row. An
 error in a row is raised when the iteration reaches it, after the rows before it have
@@ -128,8 +129,9 @@ Its subfields are:
     ``image_url``, ``image_abspath``, ``label_url``, or ``label_abspath``.
 
 ``host``, ``instrument``, and ``spice_kernels``
-    The same as for an image (see :doc:`user_guide_metadata`). A ``frame`` override
-    leaves the C kernels out of ``spice_kernels``.
+    The same as for an image (see :doc:`user_guide_metadata`): ``spice_kernels`` lists
+    the kernels of the spacecraft, of LORRI, and of the bodies of the encounter of the
+    row's time. A ``frame`` override leaves the C kernels out of ``spice_kernels``.
 
 ``spacecraft_clock_start_count`` and ``spacecraft_clock_stop_count``
     The clock counts as the row gives them, with the index's partition.

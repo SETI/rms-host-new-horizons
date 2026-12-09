@@ -552,8 +552,10 @@ class NewHorizonsLORRI(oops.Host):
         ``NHJULO_2001_index.lbl``, and its supplement,
         ``NHJULO_2001_supplemental_index.lbl``, which gives the binning mode and the
         exposure duration that the index lacks. When this method is called, it reads
-        only the labels of the two tables. The iteration then reads the tables 100 rows
-        at a time and builds each row's Snapshot when it reaches that row.
+        the labels of the two tables and furnishes the SPICE kernels, as
+        :meth:`initialize` does, before it returns the iterator. The iteration then reads
+        the tables 100 rows at a time and builds each row's Snapshot when it reaches that
+        row.
 
         Each index row is paired with the supplement row that gives the same VOLUME_ID
         and FILE_SPECIFICATION_NAME (:attr:`MERGE_SUPPLEMENT_BY_FILE` is True), wherever
@@ -789,6 +791,10 @@ class NewHorizonsLORRI(oops.Host):
 
         Returns:
             _LorriFiles: Everything the observation is built from.
+
+        Raises:
+            oops.host.HostFormatError: If a FITS file read without a label lacks SPCSCET
+                or EXPTIME in its header, which give the time of the exposure.
         """
 
         options = _DEFAULT_PDS3_OPTIONS | (pds3_options or {})
@@ -832,6 +838,16 @@ class NewHorizonsLORRI(oops.Host):
         fits_items = ({} if header_dict is None
                       else NewHorizonsLORRI._items_from_header(header_dict))
         items = NewHorizonsLORRI._merge_items(label_items, fits_items)
+
+        # Without a label, the header alone gives the time of the exposure
+        if label is None:
+            missing = [keyword for keyword in ('SPCSCET', 'EXPTIME')
+                       if keyword not in header_dict
+                       or NewHorizonsLORRI._is_missing(header_dict[keyword])]
+            if missing:
+                raise oops.host.HostFormatError(
+                    f'the FITS header of {fileinfo} lacks {" and ".join(missing)}, which '
+                    f'give the time of the exposure, and no PDS3 label supplies it')
 
         dict_ = {}
         if header_dict is not None:
