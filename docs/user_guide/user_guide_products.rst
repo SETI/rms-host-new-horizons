@@ -53,20 +53,46 @@ The ``fov_type`` option chooses how the field of view models the camera's distor
 Calibration
 ===========
 
-A calibrated image carries a solar-normalized I/F calibration: one
+A calibrated image carries an I/F calibration: one
 :class:`~oops.calibration.FlatCalib` named ``"I/F"`` for an extended source, which
-converts its data to I/F. Its factor is π r² / (t RSOLAR F), in which RSOLAR is the
-FITS header's solar spectral response, the conversion from DN per second to the radiance
-of a solar spectrum; t is the exposure duration; F is 176 erg/cm²/s/Å, the solar flux
-at 1 AU at the pivot wavelength of LORRI; and r is the target's distance from the Sun in
-AU at the middle of the exposure, from the SPICE kernels.
+converts its data to I/F. Its factor is π r² / (t R F), in which R is one of the FITS
+header's spectral responses, the conversion from DN per second to the radiance at the
+pivot wavelength of a target with that spectrum; t is the exposure duration; F is
+176 erg/cm²/s/Å, the solar flux at 1 AU at the pivot wavelength of LORRI; and r is the
+target's distance from the Sun in AU at the middle of the exposure, from the SPICE
+kernels.
 
-The FITS header of a calibrated image also gives the responses to other spectra:
-RPLUTO, RCHARON, RJUPITER, RPHOLUS, and RMU69 for extended sources, and the P keywords
-for point sources. The host does not use them, and they stay in the ``header_dict``
-subfield for a caller who wants a calibration of another kind.
+The FITS header of a calibrated image gives a response for each of several spectra:
+RSOLAR, RPLUTO, RCHARON, RJUPITER, RPHOLUS, and RMU69. The mission's pipeline
+documentation (the New Horizons SOC to Instrument Pipeline ICD, 05310-SOCINST-01) says
+that each is to be used for a target with that spectral distribution, so the host takes
+the response that matches the target, after the ``target`` override:
 
-The observation has no calibration when the FITS header gives no RSOLAR, as for a raw
+.. list-table::
+   :header-rows: 1
+
+   * - Target
+     - Response
+   * - JUPITER
+     - RJUPITER
+   * - PLUTO
+     - RPLUTO
+   * - CHARON
+     - RCHARON
+   * - ARROKOTH
+     - RMU69
+   * - Any other target
+     - RSOLAR
+
+The ``spectrum`` argument of
+:meth:`~host_new_horizons.oops.lorri.NewHorizonsLORRI.from_file` chooses the response
+instead: ``"SOLAR"``, ``"PLUTO"``, ``"CHARON"``, ``"JUPITER"``, ``"PHOLUS"``, or
+``"MU69"``. Where the header does not give the chosen response, the host uses RSOLAR.
+The ``iof_keyword`` subfield names the keyword that the calibration uses, such as
+``"RJUPITER"``. The P keywords of point sources are not used; they stay in the
+``header_dict`` subfield.
+
+The observation has no calibration when the FITS header gives no response, as for a raw
 image, or for an astrometry read of a PDS3 label, which leaves the FITS header unread.
 It also has none when the exposure is zero, and when the target has no ephemeris: no
 registered path in OOPS, or no position in the SPICE kernels at that time. The host

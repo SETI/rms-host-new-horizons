@@ -47,11 +47,14 @@ is a product of the [PDS Ring-Moon Systems Node](https://pds-rings.seti.org).
   `Snapshot` per image, without opening the images.
 - **Pointing from SPICE or from the FITS header**: the pointing comes from the New
   Horizons C kernels, from the FITS header, or from a frame that the caller supplies.
-- **Solar-normalized I/F**: a calibrated image carries the factor that converts its data
-  to I/F, computed with the solar spectral response RSOLAR of its FITS header. The
-  responses to the other spectra that the header gives (RPLUTO, RCHARON, RJUPITER,
-  RPHOLUS, RMU69) and the point-source P keywords stay in the `header_dict` subfield.
-  An image whose target has no ephemeris in the SPICE kernels has no calibration.
+- **I/F for the target's spectrum**: a calibrated image carries the factor that converts
+  its data to I/F, computed with the spectral response of its FITS header that matches
+  the target: RJUPITER for Jupiter, RPLUTO for Pluto, RCHARON for Charon, RMU69 for
+  Arrokoth, and RSOLAR for any other target or where the header lacks the matching
+  response. The `spectrum` argument chooses another response, and the `iof_keyword`
+  subfield names the one used. The point-source P keywords stay in the `header_dict`
+  subfield. An image whose target has no ephemeris in the SPICE kernels has no
+  calibration.
 
 # Installation
 

@@ -109,7 +109,7 @@ row's values as the tables give them:
   pointing the C kernels do not hold still gives a Snapshot, and its frame raises the
   SPICE error when it is used, so one image without pointing does not stop the rest of
   the index.
-- There is no calibration, because the tables do not give RSOLAR, unless the
+- There is no calibration, because the tables give no spectral response, unless the
   ``calibrations`` override gives one.
 
 Its subfields are:

@@ -122,9 +122,12 @@ described below.
   give `sources=True`). `dict`'s START_TIME is the label's text when the header gives
   none, and otherwise the header's SPCSCET - EXPTIME/2 as `julian.iso_from_tai(...,
   digits=6)`, such as "2007-01-08T21:42:01.358741".
-- The I/F calibration (`_iof_calibrations()`) is a solar-normalized `FlatCalib` from
-  RSOLAR, built outside `_read()` because it needs the target's ephemeris. It is
-  omitted without RSOLAR, for a zero exposure, and for a target without a registered
+- The I/F calibration (`_iof_calibrations()`) is a `FlatCalib` from the header's
+  response for the target's spectrum (`_TARGET_SPECTRA`: RJUPITER, RPLUTO, RCHARON,
+  RMU69), or for the `spectrum` argument, falling back to RSOLAR when the header lacks
+  that keyword; the subfield `iof_keyword` names the keyword used. It is built outside
+  `_read()` because it needs the target's ephemeris. It is omitted without a response,
+  for a zero exposure, and for a target without a registered
   path (KeyError) or without SP kernel data at mid-exposure (cspyce's OSError). There
   is no spacecraft-distance fallback and no small-body kernel loading.
 - No pointing check anywhere: a missing C kernel shows up when the frame is used.
