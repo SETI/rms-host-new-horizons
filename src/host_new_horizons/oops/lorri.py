@@ -1347,8 +1347,9 @@ class NewHorizonsLORRI(oops.Host):
             target (str | oops.Body): The target of the observation.
             tdb (float): The middle of the exposure in seconds TDB.
             spectrum (str | None): The spectrum in :data:`_SPECTRA` whose response to
-                use; None for the spectrum of the target in :data:`_TARGET_SPECTRA`, or
-                "SOLAR" for a target not there.
+                use; None for the spectrum of the target in :data:`_TARGET_SPECTRA`,
+                whose name is matched without regard to case, or "SOLAR" for a target not
+                there.
 
         Returns:
             tuple[list[oops.Calibration], str | None]: A FlatCalib named "I/F" whose
@@ -1362,7 +1363,8 @@ class NewHorizonsLORRI(oops.Host):
         """
 
         if spectrum is None:
-            name = target.name if isinstance(target, oops.Body) else target
+            # Body.lookup() ignores case, so a target given as "jupiter" is JUPITER too
+            name = target.name if isinstance(target, oops.Body) else target.upper()
             spectrum = _TARGET_SPECTRA.get(name, 'SOLAR')
 
         keyword = 'R' + spectrum

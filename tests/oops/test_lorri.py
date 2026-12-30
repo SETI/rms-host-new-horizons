@@ -794,6 +794,16 @@ def test_jupiter_given_as_a_body_takes_rjupiter(tmp_path: pathlib.Path,
     assert obs.iof_keyword == 'RJUPITER'
 
 
+def test_jupiter_given_in_lower_case_takes_rjupiter(tmp_path: pathlib.Path,
+                                                    jupiter_path: oops.Path) -> None:
+    """A target override given as a name in lower case takes the response that the same
+    target given as a Body takes."""
+
+    obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit', **RESPONSES),
+                                            target='jupiter'))
+    assert obs.iof_keyword == 'RJUPITER'
+
+
 def test_header_without_the_target_response_takes_rsolar(
         tmp_path: pathlib.Path, jupiter_path: oops.Path) -> None:
     """Where the header gives no RJUPITER, an image of Jupiter is calibrated with
