@@ -38,9 +38,9 @@ Reading an image file
     ``select`` is an index other than 0 or -1.
 
 :exc:`KeyError`
-    No spacecraft clock kernel is furnished, so that the clock readings of the exposure
-    cannot be found (see :doc:`user_guide_metadata`). Under cspyce's ``RUNTIME`` error
-    action this error is a :exc:`RuntimeError` instead.
+    No spacecraft clock kernel is furnished, so that the spacecraft clock of the
+    exposure cannot be found (see :doc:`user_guide_metadata`). Under cspyce's
+    ``RUNTIME`` error action this error is a :exc:`RuntimeError` instead.
 
 :exc:`TypeError`
     A keyword argument is not one that the method accepts.
@@ -91,8 +91,8 @@ the rows before it, and ends there:
     ``select`` is an index other than 0 or -1.
 
 :exc:`KeyError`
-    A row lacks a column that the Snapshot needs, or a column that ``filter`` names, or
-    no spacecraft clock kernel is furnished. Under cspyce's ``RUNTIME`` error action the
+    A row lacks a column that the Snapshot needs, or a column that ``filter`` names, or no
+    spacecraft clock kernel is furnished. Under cspyce's ``RUNTIME`` error action the
     missing clock kernel is a :exc:`RuntimeError` instead.
 
 The rows are given as the tables give them, so a value that the Snapshot cannot use

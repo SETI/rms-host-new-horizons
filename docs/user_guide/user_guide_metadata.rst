@@ -149,8 +149,8 @@ read is absent.
      - ``SPACECRAFT_CLOCK_START_COUNT`` and ``SPACECRAFT_CLOCK_STOP_COUNT``, described
        below.
    * - ``exposure_start_sclk``, ``exposure_midtime_sclk``, ``exposure_end_sclk``
-     - The spacecraft clock at the start, middle, and end of the exposure, described
-       below.
+     - The spacecraft clock at the start, the middle, and the end of the exposure,
+       described below.
    * - ``error``, ``quality``
      - The error estimates and quality flags of a calibrated image, except in an
        astrometry read (see :doc:`user_guide_products`).
@@ -174,22 +174,23 @@ of the ticks of 1/50000 s. From the FITS header, the start count is ``SPCSCLK0``
 the stop count is ``STOPMET``, a number of seconds, rounded to the nearest tick and
 written in the same form. The two give the same counts.
 
-The clock readings of the exposure
-==================================
+The spacecraft clock of the exposure
+====================================
 
 ``exposure_start_sclk``, ``exposure_midtime_sclk``, and ``exposure_end_sclk`` are the
-spacecraft clock at the start, the middle, and the end of the exposure of the
-:class:`~oops.observation.Snapshot` as built, at its times after any ``cadence`` or
-``timeshift`` override. Each is the text that cspyce's ``sce2s`` gives for that time in
-seconds TDB from the New Horizons clock kernel, -98, unchanged and with its partition,
-such as ``1/0030713585:49000``. These three, not the label's counts, are the subfields
-that mark the exposure. The label's counts do not necessarily mark the exposure on every
-mission. For LORRI they bracket the exposure that the label describes, but they are the
-text that the label writes and do not change with a ``cadence`` or ``timeshift``
-override, while these readings come from the clock kernel at the exposure's own times.
+spacecraft clock at the start, the middle, and the end of the observation's exposure, at
+its times as built, after any ``cadence`` or ``timeshift`` override. Each is the text
+that cspyce's ``sce2s`` gives for that time in seconds TDB with the New Horizons
+spacecraft clock, -98, unchanged and with its partition, such as ``1/0030713585:49000``.
+These three, not the label's counts, mark the exposure. For LORRI, the label's counts
+bracket the exposure that the label describes, but they are the text that the label
+writes and do not change with a ``cadence`` or ``timeshift`` override.
 
-Each of the three is decided apart from the others: a reading is absent where the
-clock kernel does not cover its time, and the others are still given. If no clock
-kernel is furnished, building the :class:`~oops.observation.Snapshot` raises SPICE's
+A subfield is absent when the clock kernel does not cover its time, that is, when the
+time falls outside every partition of the clock, and each of the three is decided on its
+own. If no clock kernel is furnished, building the observation raises SPICE's
 ``KERNELVARNOTFOUND`` error: a :exc:`KeyError` under cspyce's default error action, or a
-:exc:`RuntimeError` under its ``RUNTIME`` action.
+:exc:`RuntimeError` under its ``RUNTIME`` action. An observation from an index row has
+the same three subfields, for its own exposure (see :doc:`user_guide_index`). These
+subfields are optional for a caller: the host of a mission without a spacecraft clock
+gives none of them.

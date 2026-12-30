@@ -178,37 +178,38 @@ class _NewHorizons:
                                       sc=_NewHorizons.SPACECRAFT_ID, bodies=bodies)
 
     @staticmethod
-    def insert_exposure_sclk(obs, sclk_id):
+    def insert_exposure_sclk(obs):
         """Insert the spacecraft clock readings of an observation's exposure.
 
         The subfields `exposure_start_sclk`, `exposure_midtime_sclk` and
-        `exposure_end_sclk` hold the clock at the start, middle and end of the
-        observation's exposure as built, after any cadence or timeshift override. Each
-        is the text that cspyce's sce2s gives for that time in seconds TDB, unmodified
-        and with its partition, such as "1/0030713585:49000". Each subfield is absent
-        where the clock kernel does not cover its time; the three are decided apart.
+        `exposure_end_sclk` are the spacecraft clock at ``obs.time[0]``, ``obs.midtime``
+        and ``obs.time[1]``, the start, the middle and the end of the observation's
+        exposure as built, after any `cadence` or `timeshift` override. Each is the text
+        that ``cspyce.sce2s`` gives for its time with the New Horizons spacecraft clock,
+        -98, partition included, such as "1/0030713585:49000". A subfield is left out when
+        the clock kernel does not cover its time, which ``cspyce.sce2s`` reports as
+        SPICE(VALUEOUTOFRANGE); each of the three is decided on its own.
 
         Parameters:
-            obs (Observation): The observation.
-            sclk_id (int): The NAIF ID of the spacecraft clock.
+            obs (oops.Observation): The observation, which is given the subfields.
 
         Raises:
-            KeyError | RuntimeError: If no clock kernel of `sclk_id` is furnished; the
+            KeyError | RuntimeError: If no spacecraft clock kernel is furnished; the
                 type depends on the error action of cspyce.
         """
 
-        for (subfield, tdb) in [('exposure_start_sclk'  , obs.time[0]),
-                                ('exposure_midtime_sclk', obs.midtime),
-                                ('exposure_end_sclk'    , obs.time[1])]:
+        for (name, tdb) in (('exposure_start_sclk'  , obs.time[0]),
+                            ('exposure_midtime_sclk', obs.midtime),
+                            ('exposure_end_sclk'    , obs.time[1])):
             # cspyce raises ValueError or RuntimeError, depending on its error action;
             # only SPICE(VALUEOUTOFRANGE), a time outside every partition, is skipped
             try:
-                sclk = cspyce.sce2s(sclk_id, float(tdb))
+                sclk = cspyce.sce2s(_NewHorizons.SPACECRAFT_ID, float(tdb))
             except (ValueError, RuntimeError) as err:
                 if 'SPICE(VALUEOUTOFRANGE)' not in str(err):
                     raise
                 continue
-            obs.insert_subfield(subfield, sclk)
+            obs.insert_subfield(name, sclk)
 
     @staticmethod
     def _reset():
