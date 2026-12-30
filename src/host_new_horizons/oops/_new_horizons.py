@@ -3,9 +3,9 @@
 ##########################################################################################
 """The New Horizons mission support that the LORRI host builds on.
 
-It furnishes the mission's SPICE kernels once, for the whole mission, and
-:func:`_label_dict` gives the times of a parsed PDS3 label as the text that the label
-writes.
+It furnishes the mission's SPICE kernels once, for the whole mission, gives the
+spacecraft clock readings of an observation's exposure, and :func:`_label_dict` gives the
+times of a parsed PDS3 label as the text that the label writes.
 """
 
 import datetime as dt
@@ -176,6 +176,40 @@ class _NewHorizons:
         time_tai = tuple(julian.tai_from_tdb(t) for t in time)
         return spicedb.used_basenames(types=types, time=time_tai, inst='lorri',
                                       sc=_NewHorizons.SPACECRAFT_ID, bodies=bodies)
+
+    @staticmethod
+    def insert_exposure_sclk(obs):
+        """Insert the spacecraft clock readings of an observation's exposure.
+
+        The subfields `exposure_start_sclk`, `exposure_midtime_sclk` and
+        `exposure_end_sclk` are the spacecraft clock at ``obs.time[0]``, ``obs.midtime``
+        and ``obs.time[1]``, the start, the middle and the end of the observation as
+        built, after any `cadence` or `timeshift` override. Each is the text that
+        ``cspyce.sce2s`` gives for its time with the New Horizons spacecraft clock, -98,
+        partition included, such as "1/0030713585:49000". A subfield is left out when the
+        clock kernel does not cover its time, which ``cspyce.sce2s`` reports as
+        SPICE(VALUEOUTOFRANGE); each of the three is decided on its own.
+
+        Parameters:
+            obs (oops.Observation): The observation, which is given the subfields.
+
+        Raises:
+            KeyError | RuntimeError: If no spacecraft clock kernel is furnished; the
+                type depends on the error action of cspyce.
+        """
+
+        for (name, tdb) in (('exposure_start_sclk'  , obs.time[0]),
+                            ('exposure_midtime_sclk', obs.midtime),
+                            ('exposure_end_sclk'    , obs.time[1])):
+            # cspyce raises ValueError or RuntimeError, depending on its error action;
+            # only SPICE(VALUEOUTOFRANGE), a time outside every partition, is skipped
+            try:
+                sclk = cspyce.sce2s(_NewHorizons.SPACECRAFT_ID, float(tdb))
+            except (ValueError, RuntimeError) as err:
+                if 'SPICE(VALUEOUTOFRANGE)' not in str(err):
+                    raise
+                continue
+            obs.insert_subfield(name, sclk)
 
     @staticmethod
     def _reset():

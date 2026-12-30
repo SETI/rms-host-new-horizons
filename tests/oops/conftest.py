@@ -3,15 +3,16 @@
 ##########################################################################################
 """Shared fixtures that let the New Horizons host run without SPICE kernels or spicedb.
 
-Every spicedb function the package calls is replaced by :class:`FakeSpiceDB`, and the
-oops calls that would read SPICE kernels are replaced by kernel-free equivalents.
-Everything else, including oops itself, runs for real.
+Every spicedb function the package calls is replaced by :class:`FakeSpiceDB`, cspyce's
+sce2s by :class:`FakeSclk`, and the oops calls that would read SPICE kernels are replaced
+by kernel-free equivalents. Everything else, including oops itself, runs for real.
 """
 
 import pathlib
 from dataclasses import dataclass, field
 from typing import Any
 
+import cspyce
 import filecache
 import numpy as np
 import oops
@@ -221,6 +222,46 @@ class FakeSpice:
         default_factory=list)
     spice_paths: list[tuple[str, str]] = field(default_factory=list)
     spice_frames: list[tuple[str, str]] = field(default_factory=list)
+
+
+@dataclass
+class FakeSclk:
+    """Stands in for cspyce's sce2s, as a clock kernel that covers the times from `start`
+    to `stop`.
+
+    Attributes:
+        calls (list[tuple[int, Any]]): The (clock ID, time) of each call.
+        start (float | None): The earliest time that the clock covers; None for no limit.
+        stop (float | None): The latest time that the clock covers; None for no limit.
+        loaded (bool): False to act as if no clock kernel were furnished.
+    """
+
+    calls: list[tuple[int, Any]] = field(default_factory=list)
+    start: float | None = None
+    stop: float | None = None
+    loaded: bool = True
+
+    def sce2s(self, sclk_id: int, tdb: Any) -> str:
+        """Record the call and return "1/" and the time to the millisecond, such as
+        "1/221679733.547". A time outside the covered span raises ValueError, and a call
+        without a clock kernel raises KeyError, each with SPICE's error name."""
+
+        self.calls.append((sclk_id, tdb))
+        if not self.loaded:
+            raise KeyError(f'SPICE(KERNELVARNOTFOUND): no clock kernel for {sclk_id}')
+        if ((self.start is not None and tdb < self.start)
+                or (self.stop is not None and tdb > self.stop)):
+            raise ValueError(f'SPICE(VALUEOUTOFRANGE): {tdb} is outside the clock')
+        return f'1/{tdb:.3f}'
+
+
+@pytest.fixture(autouse=True)
+def fake_sclk(monkeypatch: pytest.MonkeyPatch) -> FakeSclk:
+    """Replace cspyce's sce2s, which needs a clock kernel, with a :class:`FakeSclk`."""
+
+    fake = FakeSclk()
+    monkeypatch.setattr(cspyce, 'sce2s', fake.sce2s)
+    return fake
 
 
 @pytest.fixture(autouse=True)

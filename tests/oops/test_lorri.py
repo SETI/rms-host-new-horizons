@@ -17,8 +17,8 @@ import oops
 import pytest
 from astropy.io import fits
 from astropy.wcs import WCS
-from conftest import (FITS_HEADER, TEST_FILES, FakeSpice, FakeSpiceDB, FakeSpiceFrame,
-                      write_fits, write_label, write_product)
+from conftest import (FITS_HEADER, TEST_FILES, FakeSclk, FakeSpice, FakeSpiceDB,
+                      FakeSpiceFrame, write_fits, write_label, write_product)
 from filecache import FCPath
 
 from host_new_horizons.oops.lorri import NewHorizonsLORRI
@@ -810,6 +810,128 @@ def test_ck_sclk_id_is_the_clock_of_the_ck_object(tmp_path: pathlib.Path) -> Non
 
     obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit')))
     assert cspyce.ckmeta(obs.ck_object_id, 'SCLK') == obs.ck_sclk_id
+
+
+EXPOSURE_SCLK = ('exposure_start_sclk', 'exposure_midtime_sclk', 'exposure_end_sclk')
+
+
+@pytest.mark.parametrize(('subfield', 'sclk'),
+                         [('exposure_start_sclk'  , '1/221679733.547'),
+                          ('exposure_midtime_sclk', '1/221679736.047'),
+                          ('exposure_end_sclk'    , '1/221679738.547')])
+def test_exposure_sclk(tmp_path: pathlib.Path, subfield: str, sclk: str) -> None:
+    """Each clock reading is sce2s's text for its time of the exposure, unmodified."""
+
+    obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit')))
+    assert getattr(obs, subfield) == sclk
+
+
+def test_exposure_sclk_of_a_label_read(tmp_path: pathlib.Path) -> None:
+    """A label read gives the clock readings of the exposure too."""
+
+    obs = single(NewHorizonsLORRI.from_file(write_product(tmp_path)))
+    assert obs.exposure_midtime_sclk == '1/221679736.047'
+
+
+def test_exposure_sclk_from_the_spacecraft_clock(tmp_path: pathlib.Path,
+                                                 fake_sclk: FakeSclk) -> None:
+    """Every reading is of the spacecraft clock, -98."""
+
+    NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit'))
+    assert {sclk_id for (sclk_id, _) in fake_sclk.calls} == {-98}
+
+
+def test_exposure_sclk_of_plain_floats(tmp_path: pathlib.Path,
+                                       fake_sclk: FakeSclk) -> None:
+    """sce2s is given each time as a plain float."""
+
+    NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit'))
+    assert [type(tdb) for (_, tdb) in fake_sclk.calls] == [float, float, float]
+
+
+def test_exposure_sclk_follows_the_cadence_override(tmp_path: pathlib.Path) -> None:
+    """The readings are of the exposure of a cadence override."""
+
+    obs = single(NewHorizonsLORRI.from_file(
+        write_fits(tmp_path / 'a.fit'), cadence=oops.cadence.SnapCadence(1000., 10.)))
+    assert tuple(getattr(obs, name) for name in EXPOSURE_SCLK) == (
+        '1/1000.000', '1/1005.000', '1/1010.000')
+
+
+def test_exposure_sclk_follows_the_timeshift(tmp_path: pathlib.Path) -> None:
+    """The readings are of the exposure that a timeshift of the times moves."""
+
+    obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit'),
+                                            timeshift=(100., 'T')))
+    assert tuple(getattr(obs, name) for name in EXPOSURE_SCLK) == (
+        '1/221679833.547', '1/221679836.047', '1/221679838.547')
+
+
+@pytest.mark.parametrize(('bounds', 'present'),
+                         [({'start': FITS_HEADER['SPCSCET'] - 1.},
+                           {'exposure_midtime_sclk', 'exposure_end_sclk'}),
+                          ({'stop': FITS_HEADER['SPCSCET'] + 1.},
+                           {'exposure_start_sclk', 'exposure_midtime_sclk'})],
+                         ids=['start-outside', 'end-outside'])
+def test_exposure_sclk_outside_the_clock(tmp_path: pathlib.Path, fake_sclk: FakeSclk,
+                                         bounds: dict[str, float],
+                                         present: set[str]) -> None:
+    """A reading whose time the clock kernel does not cover is absent, and the others
+    are still given."""
+
+    for (name, value) in bounds.items():
+        setattr(fake_sclk, name, value)
+    obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit')))
+    assert set(EXPOSURE_SCLK) & set(obs.subfields) == present
+
+
+def test_exposure_sclk_without_a_clock_kernel(tmp_path: pathlib.Path,
+                                              fake_sclk: FakeSclk) -> None:
+    """Without a clock kernel, sce2s's KeyError is raised."""
+
+    fake_sclk.loaded = False
+    with pytest.raises(KeyError, match=r'SPICE\(KERNELVARNOTFOUND\)'):
+        NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit'))
+
+
+def test_exposure_sclk_leaves_out_an_uncovered_time_under_runtime(
+        tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Under cspyce's RUNTIME error action, sce2s raises RuntimeError with
+    SPICE(VALUEOUTOFRANGE) for a time the clock does not cover, and the subfield is left
+    out."""
+
+    def sce2s(sclk_id: int, tdb: float) -> str:
+        raise RuntimeError('SPICE(VALUEOUTOFRANGE) -- sce2s -- Invalid value of ET.')
+
+    monkeypatch.setattr(cspyce, 'sce2s', sce2s)
+    obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit')))
+    assert sorted(key for key in obs.subfields if key.endswith('_sclk')
+                  and key.startswith('exposure_')) == []
+
+
+@pytest.mark.parametrize(('error', 'pattern'), [
+    (RuntimeError('SPICE(KERNELVARNOTFOUND) -- sce2s'), r'SPICE\(KERNELVARNOTFOUND\)'),
+    (ValueError('SPICE(NOTINPART) -- sce2s'), r'SPICE\(NOTINPART\)'),
+])
+def test_exposure_sclk_raises_any_other_clock_error(
+        tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch, error: Exception,
+        pattern: str) -> None:
+    """A clock error other than SPICE(VALUEOUTOFRANGE), such as a missing clock kernel
+    under the RUNTIME error action, is raised."""
+
+    def sce2s(sclk_id: int, tdb: float) -> str:
+        raise error
+
+    monkeypatch.setattr(cspyce, 'sce2s', sce2s)
+    with pytest.raises(type(error), match=pattern):
+        single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit')))
+
+
+def test_clock_counts_beside_the_exposure_sclk(tmp_path: pathlib.Path) -> None:
+    """The label's clock counts stay as the label writes them."""
+
+    obs = single(NewHorizonsLORRI.from_file(write_product(tmp_path)))
+    assert obs.spacecraft_clock_start_count == '0030713585:49000'
 
 
 def test_path_subfields_of_a_fits_read(tmp_path: pathlib.Path) -> None:
