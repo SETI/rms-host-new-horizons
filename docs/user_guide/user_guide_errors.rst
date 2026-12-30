@@ -37,6 +37,10 @@ Reading an image file
 :exc:`~oops.OopsIndexError`
     ``select`` is an index other than 0 or -1.
 
+:exc:`KeyError`
+    No spacecraft clock kernel is furnished, so that the clock readings of the exposure
+    cannot be found (see :doc:`user_guide_metadata`).
+
 :exc:`TypeError`
     A keyword argument is not one that the method accepts.
 
@@ -86,7 +90,8 @@ the rows before it, and ends there:
     ``select`` is an index other than 0 or -1.
 
 :exc:`KeyError`
-    A row lacks a column that the Snapshot needs, or a column that ``filter`` names.
+    A row lacks a column that the Snapshot needs, or a column that ``filter`` names, or
+    no spacecraft clock kernel is furnished.
 
 The rows are given as the tables give them, so a value that the Snapshot cannot use
 raises the error of the code that reads it. Missing pointing never stops the iteration:

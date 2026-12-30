@@ -433,6 +433,13 @@ class NewHorizonsLORRI(oops.Host):
             - `spacecraft_clock_start_count` and `spacecraft_clock_stop_count`: the
               merged clock counts of the start and end of the exposure, as in
               "0030713585:49000". Each is absent where no source read gives it.
+            - `exposure_start_sclk`, `exposure_midtime_sclk` and `exposure_end_sclk`: the
+              spacecraft clock at the start, middle and end of the observation's own
+              exposure, after any `cadence` or `timeshift` override, each as the text
+              that cspyce's sce2s gives for that time, partition included, as in
+              "1/0030713585:49000". These mark the exposure; for LORRI the clock counts
+              bracket it too. Each is absent where the clock kernel does not cover its
+              time.
             - `label_dict`: the PDS3 label as the parser's dictionary, with the keys the
               parser adds and each time as the text that the label writes, without the
               parser's "END" entry, if the label was read.
@@ -475,6 +482,7 @@ class NewHorizonsLORRI(oops.Host):
             oops.host.PdsHostError: If the PDS3 label cannot be parsed.
             oops.host.WrongHostError: If `fileinfo` is not a New Horizons LORRI PDS3
                 label or FITS file.
+            KeyError: If no spacecraft clock kernel is furnished.
             TypeError: If a keyword argument is not one of those listed.
         """
 
@@ -652,7 +660,9 @@ class NewHorizonsLORRI(oops.Host):
             `spice_to_frame`, `spice_frame_name`, `spice_frame_id`, `ck_object_id`,
             `ck_sclk_id` and `spice_frame_is_frozen`, as for :meth:`from_file`, and
             `spacecraft_clock_start_count` and `spacecraft_clock_stop_count` as the
-            row gives them, with the index's partition, as in "1/0030713585:49000".
+            row gives them, with the index's partition, as in "1/0030713585:49000", and
+            `exposure_start_sclk`, `exposure_midtime_sclk` and `exposure_end_sclk`, the
+            clock readings of the row's exposure, as for :meth:`from_file`.
             `dict` is the merged row exactly as the tables give it, declared null values
             included, with the "_mask" entry of each column. `filepath` is the row's
             VOLUME_ID and FILE_SPECIFICATION_NAME joined by "/", as the index gives
@@ -681,7 +691,8 @@ class NewHorizonsLORRI(oops.Host):
             oops.host.WrongHostError: When this method is called, if `filepath` is not a
                 New Horizons LORRI index.
             KeyError: During the iteration, at a row that lacks a column the
-                observation needs, or a column that `filter` names.
+                observation needs, or a column that `filter` names, or if no spacecraft
+                clock kernel is furnished.
             TypeError: When this method is called, if a keyword argument is not one of
                 those listed.
         """
@@ -1393,6 +1404,9 @@ class NewHorizonsLORRI(oops.Host):
     def _insert_common_subfields(obs, items, *, ck):
         """Insert the subfields that file and index observations share.
 
+        They include the spacecraft clock readings of the observation's exposure, as
+        :meth:`_NewHorizons.insert_exposure_sclk` gives them.
+
         Parameters:
             obs (Snapshot): The observation.
             items (dict[str, Any]): The metadata items; the clock counts become subfields
@@ -1412,6 +1426,7 @@ class NewHorizonsLORRI(oops.Host):
                                   'SPACECRAFT_CLOCK_STOP_COUNT')]:
             if name in items:
                 obs.insert_subfield(subfield, items[name])
+        _NewHorizons.insert_exposure_sclk(obs, _CK_SCLK_ID)
 
         obs.insert_subfield('spice_to_frame', _SPICE_TO_FRAME)
         obs.insert_subfield('spice_frame_name', _SPICE_FRAME_NAME)

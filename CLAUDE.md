@@ -147,7 +147,14 @@ described below.
   system before `PLUTO_PHASE_START`, the Pluto system until `ARROKOTH_PHASE_START`, and
   Arrokoth after it. It leaves out the C kernels when
   the pointing does not come from them: a `frame` override, or `pointing` other than
-  "spice"), set in `_insert_common_subfields()`.
+  "spice"), and `exposure_start_sclk`, `exposure_midtime_sclk` and `exposure_end_sclk`,
+  set in `_insert_common_subfields()`. Those three are the clock readings of the
+  observation's own exposure (`obs.time[0]`, `obs.midtime`, `obs.time[1]`, after any
+  cadence or timeshift override), each the unmodified text of `cspyce.sce2s(-98, tdb)`
+  (`_CK_SCLK_ID`), partition included, from `_NewHorizons.insert_exposure_sclk()`. A
+  reading is absent where sce2s raises ValueError (outside the clock kernel's
+  partitions); its KeyError without a clock kernel propagates. Tests replace sce2s with
+  `FakeSclk` in `tests/oops/conftest.py`. The label's clock counts stay as they are.
 - Running anything needs SPICE kernels through `spicedb` (`SPICE_PATH`, or
   `$OOPS_RESOURCES/SPICE`, plus `SPICE_SQLITE_DB_NAME`). `spicedb` currently ships inside
   rms-oops.

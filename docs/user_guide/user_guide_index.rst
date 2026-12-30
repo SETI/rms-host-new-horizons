@@ -136,6 +136,11 @@ Its subfields are:
 ``spacecraft_clock_start_count`` and ``spacecraft_clock_stop_count``
     The clock counts as the row gives them, with the index's partition.
 
+``exposure_start_sclk``, ``exposure_midtime_sclk``, and ``exposure_end_sclk``
+    The spacecraft clock at the start, middle, and end of the row's exposure, after any
+    ``cadence`` or ``timeshift`` override, the same as for an image (see
+    :doc:`user_guide_metadata`). These, not the row's clock counts, mark the exposure.
+
 ``spice_frame_name``, ``spice_frame_id``, ``spice_to_frame``, ``ck_object_id``, ``ck_sclk_id``, and ``spice_frame_is_frozen``
     The same as for an image (see :doc:`user_guide_metadata`).
 

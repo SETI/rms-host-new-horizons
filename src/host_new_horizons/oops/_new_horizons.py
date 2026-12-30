@@ -3,9 +3,9 @@
 ##########################################################################################
 """The New Horizons mission support that the LORRI host builds on.
 
-It furnishes the mission's SPICE kernels once, for the whole mission, and
-:func:`_label_dict` gives the times of a parsed PDS3 label as the text that the label
-writes.
+It furnishes the mission's SPICE kernels once, for the whole mission, gives the
+spacecraft clock readings of an observation's exposure, and :func:`_label_dict` gives the
+times of a parsed PDS3 label as the text that the label writes.
 """
 
 import datetime as dt
@@ -176,6 +176,34 @@ class _NewHorizons:
         time_tai = tuple(julian.tai_from_tdb(t) for t in time)
         return spicedb.used_basenames(types=types, time=time_tai, inst='lorri',
                                       sc=_NewHorizons.SPACECRAFT_ID, bodies=bodies)
+
+    @staticmethod
+    def insert_exposure_sclk(obs, sclk_id):
+        """Insert the spacecraft clock readings of an observation's exposure.
+
+        The subfields `exposure_start_sclk`, `exposure_midtime_sclk` and
+        `exposure_end_sclk` hold the clock at the start, middle and end of the
+        observation's exposure as built, after any cadence or timeshift override. Each
+        is the text that cspyce's sce2s gives for that time in seconds TDB, unmodified
+        and with its partition, such as "1/0030713585:49000". Each subfield is absent
+        where the clock kernel does not cover its time; the three are decided apart.
+
+        Parameters:
+            obs (Observation): The observation.
+            sclk_id (int): The NAIF ID of the spacecraft clock.
+
+        Raises:
+            KeyError: If no clock kernel of `sclk_id` is furnished.
+        """
+
+        for (subfield, tdb) in [('exposure_start_sclk'  , obs.time[0]),
+                                ('exposure_midtime_sclk', obs.midtime),
+                                ('exposure_end_sclk'    , obs.time[1])]:
+            try:
+                sclk = cspyce.sce2s(sclk_id, float(tdb))
+            except ValueError:      # SPICE(VALUEOUTOFRANGE): outside every partition
+                continue
+            obs.insert_subfield(subfield, sclk)
 
     @staticmethod
     def _reset():

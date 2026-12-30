@@ -11,7 +11,7 @@ from typing import Any
 import julian
 import oops
 import pytest
-from conftest import TEST_FILES, FakeSpiceDB
+from conftest import TEST_FILES, FakeSclk, FakeSpiceDB
 
 from host_new_horizons.oops.lorri import NewHorizonsLORRI
 
@@ -107,6 +107,61 @@ def test_clock_counts_as_the_row_gives_them() -> None:
 
     obs = observations()[0]
     assert obs.spacecraft_clock_stop_count == '1/0030702839:00000'
+
+
+EXPOSURE_SCLK = ('exposure_start_sclk', 'exposure_midtime_sclk', 'exposure_end_sclk')
+
+# The time in seconds TDB of the START_TIME of ROW
+ROW_START = julian.tdb_from_tai(julian.tai_from_iso(ROW['START_TIME']))
+
+
+def test_exposure_sclk_of_a_row() -> None:
+    """The clock readings are sce2s's text for the start, middle and end of the row's
+    exposure."""
+
+    obs = row_observation()
+    assert tuple(getattr(obs, name) for name in EXPOSURE_SCLK) == (
+        '1/221668986.544', '1/221668986.794', '1/221668987.044')
+
+
+def test_exposure_sclk_of_the_index() -> None:
+    """A row of the index gives the clock readings too."""
+
+    obs = observations()[0]
+    assert set(EXPOSURE_SCLK) <= set(obs.subfields)
+
+
+def test_exposure_sclk_follows_the_timeshift() -> None:
+    """The readings are of the exposure that a timeshift of the times moves."""
+
+    (obs,) = NewHorizonsLORRI.from_index(INDEX, row_dicts=[ROW], timeshift=(-10., 'T'))
+    assert obs.exposure_start_sclk == '1/221668976.544'
+
+
+def test_exposure_sclk_follows_the_cadence_override() -> None:
+    """The readings are of the exposure of a cadence override."""
+
+    (obs,) = NewHorizonsLORRI.from_index(INDEX, row_dicts=[ROW],
+                                         cadence=oops.cadence.SnapCadence(1000., 2.))
+    assert obs.exposure_end_sclk == '1/1002.000'
+
+
+def test_exposure_sclk_outside_the_clock(fake_sclk: FakeSclk) -> None:
+    """Only the reading whose time the clock kernel does not cover is absent."""
+
+    fake_sclk.stop = ROW_START + 0.3
+    obs = row_observation()
+    assert set(EXPOSURE_SCLK) & set(obs.subfields) == {'exposure_start_sclk',
+                                                       'exposure_midtime_sclk'}
+
+
+def test_exposure_sclk_without_a_clock_kernel(fake_sclk: FakeSclk) -> None:
+    """Without a clock kernel, sce2s's KeyError is raised at the row."""
+
+    fake_sclk.loaded = False
+    rows = NewHorizonsLORRI.from_index(INDEX, row_dicts=[ROW])
+    with pytest.raises(KeyError, match=r'SPICE\(KERNELVARNOTFOUND\)'):
+        next(rows)
 
 
 def test_times_from_the_row() -> None:
