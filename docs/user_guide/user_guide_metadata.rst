@@ -148,6 +148,10 @@ read is absent.
    * - ``spacecraft_clock_start_count``, ``spacecraft_clock_stop_count``
      - ``SPACECRAFT_CLOCK_START_COUNT`` and ``SPACECRAFT_CLOCK_STOP_COUNT``, described
        below.
+   * - ``iof_keyword``
+     - The FITS keyword of the spectral response that the I/F calibration uses, such
+       as ``"RJUPITER"``, present only when the observation has the host's calibration
+       (see :doc:`user_guide_products`).
    * - ``error``, ``quality``
      - The error estimates and quality flags of a calibrated image, except in an
        astrometry read (see :doc:`user_guide_products`).

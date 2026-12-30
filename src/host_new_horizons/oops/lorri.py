@@ -142,11 +142,25 @@ _SCLK_TICKS = 50000
 
 # The solar flux at 1 AU at the pivot wavelength of LORRI, 6076.2 Angstroms, in
 # erg/cm^2/s/Angstrom, and the astronomical unit in km. The FITS header of a calibrated
-# product gives RSOLAR, the conversion from DN/s/pixel to the radiance of a solar
-# spectrum in erg/cm^2/s/Angstrom/sr, from which I/F = pi r^2 DN / (texp RSOLAR F) for a
-# target r AU from the Sun.
+# product gives R<spectrum>, the conversion from DN/s/pixel to the radiance at the pivot
+# wavelength of a target with that spectrum in erg/cm^2/s/Angstrom/sr, from which
+# I/F = pi r^2 DN / (texp R<spectrum> F) for a target r AU from the Sun.
 _SOLAR_FLUX = 176.
 _AU = 149597870.7
+
+# The spectra of the extended-source responses R<spectrum> that a calibrated header can
+# give. The New Horizons SOC to Instrument Pipeline ICD (05310-SOCINST-01, p. 45) says
+# that each is to be used for a target with that spectral distribution.
+_SPECTRA = ('SOLAR', 'PLUTO', 'CHARON', 'JUPITER', 'PHOLUS', 'MU69')
+
+# The spectrum of each target body that has a response of its own; any other target
+# takes the solar response
+_TARGET_SPECTRA = {
+    'JUPITER' : 'JUPITER',
+    'PLUTO'   : 'PLUTO',
+    'CHARON'  : 'CHARON',
+    'ARROKOTH': 'MU69',
+}
 
 # FITS header keywords that only carry text, left out of `dict`
 _COMMENTARY_KEYWORDS = ('', 'COMMENT', 'HISTORY')
@@ -270,10 +284,10 @@ class NewHorizonsLORRI(oops.Host):
 
     @staticmethod
     def from_file(fileinfo, *, geom='spice', pointing='spice', fov_type='fast',
-                  pds3_options=None, select=None, astrometry=False, target=None,
-                  lightsource=None, path=None, frame=None, cadence=None, fov=None,
-                  calibrations=None, timeshift=None, navigation=None, tracker=None,
-                  parallel=None):
+                  pds3_options=None, select=None, astrometry=False, spectrum=None,
+                  target=None, lightsource=None, path=None, frame=None, cadence=None,
+                  fov=None, calibrations=None, timeshift=None, navigation=None,
+                  tracker=None, parallel=None):
         """A Snapshot object based on a given New Horizons LORRI image file.
 
         What is read depends on the input:
@@ -326,20 +340,23 @@ class NewHorizonsLORRI(oops.Host):
 
         The light source is the Sun.
 
-        The calibration is a solar-normalized I/F: one
-        :class:`~oops.calibration.FlatCalib` named "I/F" for an extended source, whose
-        factor is pi r^2 / (texp RSOLAR F), in which texp is the exposure duration,
-        RSOLAR is the FITS header's solar spectral response, the conversion from DN/s
-        per pixel to the radiance of a solar spectrum, F = 176 erg/cm^2/s/Angstrom is
-        the solar flux at 1 AU at the pivot wavelength of LORRI, and r is the distance
-        of the target (after the `target` override) from the Sun at mid-exposure (the
-        middle of the `cadence` override, if it is given) in AU, from the SP kernels.
-        The responses to the other spectra that a calibrated header gives (RPLUTO,
-        RCHARON, RJUPITER, RPHOLUS, RMU69) and the P keywords of point sources are not
-        used; they stay in `header_dict`. There is no calibration if the header gives no
-        RSOLAR, as for a raw product or a read of the label alone, if the exposure is
-        zero, or if the target has no ephemeris: it has no registered path, or the SP
-        kernels do not give its position at that time.
+        The calibration is an I/F: one :class:`~oops.calibration.FlatCalib` named "I/F"
+        for an extended source, whose factor is pi r^2 / (texp R F), in which texp is
+        the exposure duration, R is a spectral response that the FITS header gives, the
+        conversion from DN/s per pixel to the radiance of a target with that spectrum,
+        F = 176 erg/cm^2/s/Angstrom is the solar flux at 1 AU at the pivot wavelength of
+        LORRI, and r is the distance of the target (after the `target` override) from
+        the Sun at mid-exposure (the middle of the `cadence` override, if it is given)
+        in AU, from the SP kernels. The response is the keyword "R" followed by the
+        spectrum that `spectrum` names; without it, the spectrum of the target (after
+        the `target` override): RJUPITER for JUPITER, RPLUTO for PLUTO, RCHARON for
+        CHARON, RMU69 for ARROKOTH, and RSOLAR for any other target. Where the header
+        does not give that keyword, the response is RSOLAR. The subfield `iof_keyword`
+        names the keyword used. The P keywords of point sources are not used; they stay
+        in `header_dict`. There is no calibration if the header gives no response, as
+        for a raw product or a read of the label alone, if the exposure is zero, or if
+        the target has no ephemeris: it has no registered path, or the SP kernels do not
+        give its position at that time.
 
         Parameters:
             fileinfo (str | pathlib.Path | FCPath): The path to the FITS file or its
@@ -374,6 +391,10 @@ class NewHorizonsLORRI(oops.Host):
             astrometry (bool, optional): True to specify that the returned Observation
                 will only be used for timing and astrometry. In this case, no data
                 arrays are read, and a PDS3 label is read without its FITS file.
+            spectrum (str, optional): The spectrum whose response the I/F calibration
+                uses: "SOLAR", "PLUTO", "CHARON", "JUPITER", "PHOLUS" or "MU69". None,
+                the default, uses the spectrum of the target. It has no effect when
+                `calibrations` is given.
             target (str | oops.Body, optional): Override for the default target Body of
                 the observation. Use "NONE" for inertial pointing, indicating that no
                 Solar System body was tracked.
@@ -430,6 +451,9 @@ class NewHorizonsLORRI(oops.Host):
               astrometry read of a label leaves out.
             - `label_url` and `label_abspath`: the label, as an absolute path or URL and
               on the local disk, if a label was given.
+            - `iof_keyword`: the FITS keyword of the response that the host's I/F
+              calibration uses, such as "RJUPITER", if the observation has that
+              calibration.
             - `spacecraft_clock_start_count` and `spacecraft_clock_stop_count`: the
               merged clock counts of the start and end of the exposure, as in
               "0030713585:49000". Each is absent where no source read gives it.
@@ -457,12 +481,12 @@ class NewHorizonsLORRI(oops.Host):
         Raises:
             FileNotFoundError: If the file does not exist, or if the FITS file that a
                 PDS3 label names does not exist, except in an astrometry read.
-            oops.OopsValueError: If `geom`, `pointing` or `fov_type` is not one of the
-                values listed above; if `geom` or `pointing` is not "spice" in an
-                astrometry read of a PDS3 label, which leaves the FITS header unread; or
-                if an option in `pds3_options` is not one the parser accepts, or the
-                parser cannot convert a value in the label; or if `select` is a name,
-                which the one observation of the file does not have.
+            oops.OopsValueError: If `geom`, `pointing`, `fov_type` or `spectrum` is not
+                one of the values listed above; if `geom` or `pointing` is not "spice"
+                in an astrometry read of a PDS3 label, which leaves the FITS header
+                unread; or if an option in `pds3_options` is not one the parser accepts,
+                or the parser cannot convert a value in the label; or if `select` is a
+                name, which the one observation of the file does not have.
             oops.OopsIndexError: If `select` is an index other than 0 or -1.
             oops.host.HostFormatError: If the FITS file is not valid FITS; if the label
                 or the FITS file exists but cannot be read, as when access to it is
@@ -481,6 +505,8 @@ class NewHorizonsLORRI(oops.Host):
         NewHorizonsLORRI._check_option('geom', geom, _GEOMS)
         NewHorizonsLORRI._check_option('pointing', pointing, _POINTINGS)
         NewHorizonsLORRI._check_option('fov_type', fov_type, _FOV_TYPES)
+        if spectrum is not None:
+            NewHorizonsLORRI._check_option('spectrum', spectrum, _SPECTRA)
 
         NewHorizonsLORRI.initialize()
 
@@ -519,12 +545,15 @@ class NewHorizonsLORRI(oops.Host):
                                    parallel=parallel)
 
         # The I/F calibration, for the target and at the midtime that the overrides leave
+        iof_keyword = None
         if calibrations is None and files.header_dict is not None:
-            params['calibrations'] = NewHorizonsLORRI._iof_calibrations(
+            (params['calibrations'], iof_keyword) = NewHorizonsLORRI._iof_calibrations(
                 files.header_dict, files.texp, target=params['target'],
-                tdb=params['cadence'].midtime)
+                tdb=params['cadence'].midtime, spectrum=spectrum)
 
         obs = oops.observation.Snapshot(('v', 'u'), **params)
+        if iof_keyword is not None:
+            obs.insert_subfield('iof_keyword', iof_keyword)
         if files.arrays is not None:
             obs.insert_subfields(files.arrays)
 
@@ -1309,28 +1338,42 @@ class NewHorizonsLORRI(oops.Host):
         return oops.Frame.as_wayframe(frame)
 
     @staticmethod
-    def _iof_calibrations(header_dict, texp, *, target, tdb):
-        """The solar-normalized I/F calibration of a calibrated product, if it can be
-        built.
+    def _iof_calibrations(header_dict, texp, *, target, tdb, spectrum):
+        """The I/F calibration of a calibrated product, if it can be built.
 
         Parameters:
             header_dict (dict[str, Any]): The primary FITS header as a dictionary.
             texp (float): The exposure duration in seconds.
             target (str | oops.Body): The target of the observation.
             tdb (float): The middle of the exposure in seconds TDB.
+            spectrum (str | None): The spectrum in :data:`_SPECTRA` whose response to
+                use; None for the spectrum of the target in :data:`_TARGET_SPECTRA`,
+                whose name is matched without regard to case, or "SOLAR" for a target not
+                there.
 
         Returns:
-            list[oops.Calibration]: A FlatCalib named "I/F" whose factor is
-            pi r^2 / (texp RSOLAR F), in which r is the distance of the target from the
-            Sun at `tdb` in AU from the SP kernels and F the solar flux at 1 AU; empty
-            if the header gives no RSOLAR, as for a raw product, if the exposure is
-            zero, or if the target has no ephemeris: no registered path, or no position
-            in the SP kernels at `tdb`.
+            tuple[list[oops.Calibration], str | None]: A FlatCalib named "I/F" whose
+            factor is pi r^2 / (texp R F), in which R is the header's response
+            "R" + `spectrum`, or RSOLAR if the header does not give that keyword, r is
+            the distance of the target from the Sun at `tdb` in AU from the SP kernels,
+            and F the solar flux at 1 AU; and the keyword of R. The list is empty and
+            the keyword None if the header gives neither response, as for a raw
+            product, if the exposure is zero, or if the target has no ephemeris: no
+            registered path, or no position in the SP kernels at `tdb`.
         """
 
-        rsolar = header_dict.get('RSOLAR')
-        if NewHorizonsLORRI._is_missing(rsolar) or texp == 0.:
-            return []
+        if spectrum is None:
+            # Body.lookup() ignores case, so a target given as "jupiter" is JUPITER too
+            name = target.name if isinstance(target, oops.Body) else target.upper()
+            spectrum = _TARGET_SPECTRA.get(name, 'SOLAR')
+
+        keyword = 'R' + spectrum
+        response = header_dict.get(keyword)
+        if NewHorizonsLORRI._is_missing(response):
+            keyword = 'RSOLAR'
+            response = header_dict.get(keyword)
+        if NewHorizonsLORRI._is_missing(response) or texp == 0.:
+            return ([], None)
 
         # A body such as JUPITER_RING_PLANE has the path of its parent, not its own name
         if isinstance(target, str):
@@ -1342,16 +1385,16 @@ class NewHorizonsLORRI(oops.Host):
             path = oops.Path.as_waypoint(target.path if isinstance(target, oops.Body)
                                          else target)
         except KeyError:            # a target without a registered path
-            return []
+            return ([], None)
 
         try:
             event = path.wrt('SUN').event_at_time(tdb)
         except OSError:             # cspyce's error for SPKINSUFFDATA
-            return []
+            return ([], None)
 
         solar_range = event.pos.norm().vals / _AU
-        factor = np.pi * solar_range**2 / (texp * rsolar * _SOLAR_FLUX)
-        return [oops.calibration.FlatCalib('I/F', factor)]
+        factor = np.pi * solar_range**2 / (texp * response * _SOLAR_FLUX)
+        return ([oops.calibration.FlatCalib('I/F', factor)], keyword)
 
     @staticmethod
     def _snapshot_from_row(row, *, fov_type, overrides):

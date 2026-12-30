@@ -38,7 +38,7 @@ def single(obs: Any) -> oops.observation.Snapshot:
 ##########################################################################################
 
 
-@pytest.mark.parametrize('option', ['geom', 'pointing', 'fov_type'])
+@pytest.mark.parametrize('option', ['geom', 'pointing', 'fov_type', 'spectrum'])
 def test_invalid_option(tmp_path: pathlib.Path, option: str) -> None:
     """An option value that is not listed raises OopsValueError naming it."""
 
@@ -750,6 +750,153 @@ def test_empty_calibrations_turn_calibration_off(tmp_path: pathlib.Path,
     obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit'),
                                             calibrations=[]))
     assert obs.calibrations == []
+
+##########################################################################################
+# The spectral response of the I/F calibration
+##########################################################################################
+
+# Responses that differ from FITS_HEADER's RSOLAR, as a calibrated header gives them
+RESPONSES: dict[str, Any] = {
+    'RJUPITER': 4.0e6,
+    'RPLUTO'  : 4.5e6,
+    'RCHARON' : 4.6e6,
+    'RPHOLUS' : 6.0e6,
+    'RMU69'   : 4.8e6,
+}
+
+
+def iof_factor(response: float, solar_range_au: float) -> float:
+    """The I/F factor of a 5-second exposure, pi r^2 / (texp R 176)."""
+
+    return np.pi * solar_range_au**2 / (5. * response * 176.)
+
+
+def test_jupiter_takes_rjupiter(tmp_path: pathlib.Path, jupiter_path: oops.Path) -> None:
+    """An image of Jupiter is calibrated with RJUPITER."""
+
+    obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit', **RESPONSES)))
+    assert obs.calibrations[0].factor.vals == pytest.approx(iof_factor(4.0e6, 5.))
+
+
+def test_jupiter_names_rjupiter(tmp_path: pathlib.Path, jupiter_path: oops.Path) -> None:
+    """The subfield iof_keyword names the response used."""
+
+    obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit', **RESPONSES)))
+    assert obs.iof_keyword == 'RJUPITER'
+
+
+def test_jupiter_given_as_a_body_takes_rjupiter(tmp_path: pathlib.Path,
+                                                jupiter_path: oops.Path) -> None:
+    """A target override given as a Body is matched by the Body's name."""
+
+    obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit', **RESPONSES),
+                                            target=oops.Body.lookup('JUPITER')))
+    assert obs.iof_keyword == 'RJUPITER'
+
+
+def test_jupiter_given_in_lower_case_takes_rjupiter(tmp_path: pathlib.Path,
+                                                    jupiter_path: oops.Path) -> None:
+    """A target override given as a name in lower case takes the response that the same
+    target given as a Body takes."""
+
+    obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit', **RESPONSES),
+                                            target='jupiter'))
+    assert obs.iof_keyword == 'RJUPITER'
+
+
+def test_header_without_the_target_response_takes_rsolar(
+        tmp_path: pathlib.Path, jupiter_path: oops.Path) -> None:
+    """Where the header gives no RJUPITER, an image of Jupiter is calibrated with
+    RSOLAR."""
+
+    obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit')))
+    assert obs.iof_keyword == 'RSOLAR'
+
+
+def test_other_target_takes_rsolar(tmp_path: pathlib.Path,
+                                   jupiter_path: oops.Path) -> None:
+    """A target without a response of its own, such as Jupiter's ring plane, is
+    calibrated with RSOLAR although the header gives RJUPITER."""
+
+    oops.Body('JUPITER_RING_PLANE', jupiter_path, oops.Frame.J2000)
+    obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit', **RESPONSES),
+                                            target='JUPITER_RING_PLANE'))
+    assert obs.calibrations[0].factor.vals == pytest.approx(iof_factor(5.0e6, 5.))
+
+
+@pytest.mark.parametrize(('target', 'keyword'), [('PLUTO', 'RPLUTO'),
+                                                 ('CHARON', 'RCHARON'),
+                                                 ('ARROKOTH', 'RMU69')])
+def test_target_takes_its_response(tmp_path: pathlib.Path, sun_path: oops.Path,
+                                   monkeypatch: pytest.MonkeyPatch, target: str,
+                                   keyword: str) -> None:
+    """Pluto, Charon and Arrokoth are calibrated with the response of their own
+    spectrum."""
+
+    monkeypatch.setattr(oops.Body, 'BODY_REGISTRY', dict(oops.Body.BODY_REGISTRY))
+    path = oops.path.FixedPath((40. * AU, 0., 0.), oops.Path.SSB, oops.Frame.J2000,
+                               path_id=target)
+    oops.Body(target, path, oops.Frame.J2000)
+    obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit', **RESPONSES),
+                                            target=target))
+    assert obs.calibrations[0].factor.vals == pytest.approx(
+        iof_factor(RESPONSES[keyword], 40.))
+
+
+def test_spectrum_chooses_the_response(tmp_path: pathlib.Path,
+                                       jupiter_path: oops.Path) -> None:
+    """The spectrum argument chooses the response in place of the target's."""
+
+    obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit', **RESPONSES),
+                                            spectrum='PHOLUS'))
+    assert obs.calibrations[0].factor.vals == pytest.approx(iof_factor(6.0e6, 5.))
+
+
+def test_spectrum_solar_overrides_the_target(tmp_path: pathlib.Path,
+                                             jupiter_path: oops.Path) -> None:
+    """spectrum="SOLAR" calibrates an image of Jupiter with RSOLAR."""
+
+    obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit', **RESPONSES),
+                                            spectrum='SOLAR'))
+    assert obs.iof_keyword == 'RSOLAR'
+
+
+def test_spectrum_missing_from_the_header_takes_rsolar(tmp_path: pathlib.Path,
+                                                       jupiter_path: oops.Path) -> None:
+    """A spectrum whose response the header does not give falls back to RSOLAR."""
+
+    responses = {key: value for (key, value) in RESPONSES.items() if key != 'RMU69'}
+    obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit', **responses),
+                                            spectrum='MU69'))
+    assert obs.iof_keyword == 'RSOLAR'
+
+
+def test_only_a_target_response_gives_a_calibration(tmp_path: pathlib.Path,
+                                                    jupiter_path: oops.Path) -> None:
+    """A header that gives the target's response but no RSOLAR still gives the
+    calibration."""
+
+    obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit', RSOLAR=None,
+                                                       RJUPITER=4.0e6)))
+    assert obs.iof_keyword == 'RJUPITER'
+
+
+def test_no_iof_keyword_without_a_calibration(tmp_path: pathlib.Path,
+                                              jupiter_path: oops.Path) -> None:
+    """An observation without the host's calibration has no iof_keyword."""
+
+    obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit',
+                                                       RSOLAR=None)))
+    assert not hasattr(obs, 'iof_keyword')
+
+
+def test_no_iof_keyword_with_a_calibrations_override(tmp_path: pathlib.Path,
+                                                     jupiter_path: oops.Path) -> None:
+    """A calibrations override leaves out iof_keyword."""
+
+    obs = single(NewHorizonsLORRI.from_file(write_fits(tmp_path / 'a.fit'),
+                                            calibrations=[], spectrum='JUPITER'))
+    assert not hasattr(obs, 'iof_keyword')
 
 ##########################################################################################
 # Subfields
