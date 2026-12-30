@@ -483,7 +483,8 @@ class NewHorizonsLORRI(oops.Host):
             oops.host.PdsHostError: If the PDS3 label cannot be parsed.
             oops.host.WrongHostError: If `fileinfo` is not a New Horizons LORRI PDS3
                 label or FITS file.
-            KeyError: If no spacecraft clock kernel is furnished.
+            KeyError | RuntimeError: If no spacecraft clock kernel is furnished; the
+                type depends on the error action of cspyce.
             TypeError: If a keyword argument is not one of those listed.
         """
 
@@ -694,6 +695,8 @@ class NewHorizonsLORRI(oops.Host):
             KeyError: During the iteration, at a row that lacks a column the
                 observation needs, or a column that `filter` names, or if no spacecraft
                 clock kernel is furnished.
+            RuntimeError: During the iteration, if no spacecraft clock kernel is
+                furnished and the error action of cspyce is RUNTIME.
             TypeError: When this method is called, if a keyword argument is not one of
                 those listed.
         """

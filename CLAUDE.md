@@ -152,8 +152,10 @@ described below.
   observation's own exposure (`obs.time[0]`, `obs.midtime`, `obs.time[1]`, after any
   cadence or timeshift override), each the unmodified text of `cspyce.sce2s(-98, tdb)`
   (`_CK_SCLK_ID`), partition included, from `_NewHorizons.insert_exposure_sclk()`. A
-  reading is absent where sce2s raises ValueError (outside the clock kernel's
-  partitions); its KeyError without a clock kernel propagates. Tests replace sce2s with
+  reading is absent only where sce2s reports SPICE(VALUEOUTOFRANGE) (outside the clock
+  kernel's partitions), as ValueError or RuntimeError depending on cspyce's error action.
+  Every other clock error propagates, such as a missing clock kernel (KeyError, or
+  RuntimeError under the RUNTIME action). Tests replace sce2s with
   `FakeSclk` in `tests/oops/conftest.py`. The label's clock counts stay as they are.
 - Running anything needs SPICE kernels through `spicedb` (`SPICE_PATH`, or
   `$OOPS_RESOURCES/SPICE`, plus `SPICE_SQLITE_DB_NAME`). `spicedb` currently ships inside

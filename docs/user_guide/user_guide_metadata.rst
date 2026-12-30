@@ -190,5 +190,6 @@ override, while these readings come from the clock kernel at the exposure's own 
 
 Each of the three is decided apart from the others: a reading is absent where the
 clock kernel does not cover its time, and the others are still given. If no clock
-kernel is furnished, building the :class:`~oops.observation.Snapshot` raises a
-:exc:`KeyError`, SPICE's ``KERNELVARNOTFOUND`` error.
+kernel is furnished, building the :class:`~oops.observation.Snapshot` raises SPICE's
+``KERNELVARNOTFOUND`` error: a :exc:`KeyError` under cspyce's default error action, or a
+:exc:`RuntimeError` under its ``RUNTIME`` action.

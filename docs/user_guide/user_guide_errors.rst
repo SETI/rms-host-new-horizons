@@ -39,7 +39,8 @@ Reading an image file
 
 :exc:`KeyError`
     No spacecraft clock kernel is furnished, so that the clock readings of the exposure
-    cannot be found (see :doc:`user_guide_metadata`).
+    cannot be found (see :doc:`user_guide_metadata`). Under cspyce's ``RUNTIME`` error
+    action this error is a :exc:`RuntimeError` instead.
 
 :exc:`TypeError`
     A keyword argument is not one that the method accepts.
@@ -91,7 +92,8 @@ the rows before it, and ends there:
 
 :exc:`KeyError`
     A row lacks a column that the Snapshot needs, or a column that ``filter`` names, or
-    no spacecraft clock kernel is furnished.
+    no spacecraft clock kernel is furnished. Under cspyce's ``RUNTIME`` error action the
+    missing clock kernel is a :exc:`RuntimeError` instead.
 
 The rows are given as the tables give them, so a value that the Snapshot cannot use
 raises the error of the code that reads it. Missing pointing never stops the iteration:
