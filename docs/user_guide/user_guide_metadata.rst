@@ -178,16 +178,17 @@ The clock readings of the exposure
 ==================================
 
 ``exposure_start_sclk``, ``exposure_midtime_sclk``, and ``exposure_end_sclk`` are the
-spacecraft clock at the start, the middle, and the end of the Snapshot's own exposure,
-which are its times after any ``cadence`` or ``timeshift`` override. Each is the text
-that cspyce's ``sce2s`` gives for that time in seconds TDB from the New Horizons clock
-kernel, -98, unchanged and with its partition, such as ``1/0030713585:49000``. These
-three, not the label's counts, are the subfields that mark the exposure. The label's
-counts do not necessarily mark the exposure on every mission; for LORRI they do bracket
-it, but they are the text that the label writes, while these readings come from the
-clock kernel at the exposure's own times.
+spacecraft clock at the start, the middle, and the end of the exposure of the
+:class:`~oops.observation.Snapshot` as built, at its times after any ``cadence`` or
+``timeshift`` override. Each is the text that cspyce's ``sce2s`` gives for that time in
+seconds TDB from the New Horizons clock kernel, -98, unchanged and with its partition,
+such as ``1/0030713585:49000``. These three, not the label's counts, are the subfields
+that mark the exposure. The label's counts do not necessarily mark the exposure on every
+mission. For LORRI they bracket the exposure that the label describes, but they are the
+text that the label writes and do not change with a ``cadence`` or ``timeshift``
+override, while these readings come from the clock kernel at the exposure's own times.
 
 Each of the three is decided apart from the others: a reading is absent where the
 clock kernel does not cover its time, and the others are still given. If no clock
-kernel is furnished, building the Snapshot raises a ``KeyError``, SPICE's
-``KERNELVARNOTFOUND`` error.
+kernel is furnished, building the :class:`~oops.observation.Snapshot` raises a
+:exc:`KeyError`, SPICE's ``KERNELVARNOTFOUND`` error.

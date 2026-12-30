@@ -437,9 +437,10 @@ class NewHorizonsLORRI(oops.Host):
               spacecraft clock at the start, middle and end of the observation's own
               exposure, after any `cadence` or `timeshift` override, each as the text
               that cspyce's sce2s gives for that time, partition included, as in
-              "1/0030713585:49000". These mark the exposure; for LORRI the clock counts
-              bracket it too. Each is absent where the clock kernel does not cover its
-              time.
+              "1/0030713585:49000". These mark the exposure. For LORRI the clock counts
+              bracket the exposure that the label describes, but they do not change with
+              a `cadence` or `timeshift` override. Each is absent where the clock kernel
+              does not cover its time.
             - `label_dict`: the PDS3 label as the parser's dictionary, with the keys the
               parser adds and each time as the text that the label writes, without the
               parser's "END" entry, if the label was read.

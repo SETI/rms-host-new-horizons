@@ -193,15 +193,20 @@ class _NewHorizons:
             sclk_id (int): The NAIF ID of the spacecraft clock.
 
         Raises:
-            KeyError: If no clock kernel of `sclk_id` is furnished.
+            KeyError | RuntimeError: If no clock kernel of `sclk_id` is furnished; the
+                type depends on the error action of cspyce.
         """
 
         for (subfield, tdb) in [('exposure_start_sclk'  , obs.time[0]),
                                 ('exposure_midtime_sclk', obs.midtime),
                                 ('exposure_end_sclk'    , obs.time[1])]:
+            # cspyce raises ValueError or RuntimeError, depending on its error action;
+            # only SPICE(VALUEOUTOFRANGE), a time outside every partition, is skipped
             try:
                 sclk = cspyce.sce2s(sclk_id, float(tdb))
-            except ValueError:      # SPICE(VALUEOUTOFRANGE): outside every partition
+            except (ValueError, RuntimeError) as err:
+                if 'SPICE(VALUEOUTOFRANGE)' not in str(err):
+                    raise
                 continue
             obs.insert_subfield(subfield, sclk)
 
