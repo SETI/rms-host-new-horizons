@@ -149,8 +149,7 @@ read is absent.
      - ``SPACECRAFT_CLOCK_START_COUNT`` and ``SPACECRAFT_CLOCK_STOP_COUNT``, described
        below.
    * - ``exposure_start_sclk``, ``exposure_midtime_sclk``, ``exposure_end_sclk``
-     - The spacecraft clock at the start, the middle, and the end of the exposure,
-       described below.
+     - The spacecraft clock at the observation's start, middle, and end, described below.
    * - ``error``, ``quality``
      - The error estimates and quality flags of a calibrated image, except in an
        astrometry read (see :doc:`user_guide_products`).
@@ -178,13 +177,15 @@ The spacecraft clock of the exposure
 ====================================
 
 ``exposure_start_sclk``, ``exposure_midtime_sclk``, and ``exposure_end_sclk`` are the
-spacecraft clock at the start, the middle, and the end of the observation's exposure, at
-its times as built, after any ``cadence`` or ``timeshift`` override. Each is the text
-that cspyce's ``sce2s`` gives for that time in seconds TDB with the New Horizons
-spacecraft clock, -98, unchanged and with its partition, such as ``1/0030713585:49000``.
-These three, not the label's counts, mark the exposure. For LORRI, the label's counts
-bracket the exposure that the label describes, but they are the text that the label
-writes and do not change with a ``cadence`` or ``timeshift`` override.
+spacecraft clock at the observation's start, middle, and end, at its times as built, from
+its :attr:`~oops.Observation.time` and :attr:`~oops.Observation.midtime`, after any
+``cadence`` or ``timeshift`` override. For the Snapshot of an image these are the start,
+the middle, and the end of its one exposure. Each is the text that cspyce's ``sce2s``
+gives for that time in seconds TDB with the New Horizons spacecraft clock, -98, unchanged
+and with its partition, such as ``1/0030713585:49000``. These three, not the label's
+counts, mark the exposure. For LORRI, the label's counts bracket the exposure that the
+label describes, but they are the text that the label writes and do not change with a
+``cadence`` or ``timeshift`` override.
 
 A subfield is absent when the clock kernel does not cover its time, that is, when the
 time falls outside every partition of the clock, and each of the three is decided on its

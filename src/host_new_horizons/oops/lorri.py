@@ -434,11 +434,11 @@ class NewHorizonsLORRI(oops.Host):
               merged clock counts of the start and end of the exposure, as in
               "0030713585:49000". Each is absent where no source read gives it.
             - `exposure_start_sclk`, `exposure_midtime_sclk` and `exposure_end_sclk`: the
-              spacecraft clock at the start, the middle and the end of the observation's
-              exposure, after any `cadence` or `timeshift` override, as the text that
-              ``cspyce.sce2s`` gives for each time, partition included, such as
-              "1/0030713585:49000". Each is absent when the clock kernel does not cover
-              its time. These, not the label's counts, mark the exposure.
+              spacecraft clock at the observation's start, middle and end, its times
+              `time[0]`, `midtime` and `time[1]`, after any `cadence` or `timeshift`
+              override, as the text that ``cspyce.sce2s`` gives for each time, partition
+              included, such as "1/0030713585:49000". Each is absent when the clock kernel
+              does not cover its time. These, not the label's counts, mark the exposure.
             - `label_dict`: the PDS3 label as the parser's dictionary, with the keys the
               parser adds and each time as the text that the label writes, without the
               parser's "END" entry, if the label was read.
@@ -651,24 +651,24 @@ class NewHorizonsLORRI(oops.Host):
                 be specified.
 
         Returns:
-            collections.abc.Iterator[Snapshot | tuple[Snapshot, ...]]: One observation
-            per filtered row of the index, in the index's order, or the tuple that a
-            slice in `select` chooses from it. Each has the subfields `target`,
-            `lightsource`, `calibrations`, `dict`, `host`, `instrument`, `spice_kernels`
-            (the basenames of the furnished SPICE kernels that apply to the observation,
-            with the C kernels left out if `frame` is given), `filepath`, `basename`,
+            collections.abc.Iterator[Snapshot | tuple[Snapshot, ...]]: One observation per
+            filtered row of the index, in the index's order, or the tuple that a slice in
+            `select` chooses from it. Each has the subfields `target`, `lightsource`,
+            `calibrations`, `dict`, `host`, `instrument`, `spice_kernels` (the basenames
+            of the furnished SPICE kernels that apply to the observation, with the C
+            kernels left out if `frame` is given), `filepath`, `basename`,
             `spice_to_frame`, `spice_frame_name`, `spice_frame_id`, `ck_object_id`,
             `ck_sclk_id` and `spice_frame_is_frozen`, as for :meth:`from_file`, and
-            `spacecraft_clock_start_count` and `spacecraft_clock_stop_count` as the
-            row gives them, with the index's partition, as in "1/0030713585:49000", and
+            `spacecraft_clock_start_count` and `spacecraft_clock_stop_count` as the row
+            gives them, with the index's partition, as in "1/0030713585:49000", and
             `exposure_start_sclk`, `exposure_midtime_sclk` and `exposure_end_sclk` from
-            the observation's own exposure, as in :meth:`from_file`.
-            `dict` is the merged row exactly as the tables give it, declared null values
-            included, with the "_mask" entry of each column. `filepath` is the row's
-            VOLUME_ID and FILE_SPECIFICATION_NAME joined by "/", as the index gives
-            them, which names the product's label; `basename` is its last component. A
-            caller that wants the file joins `filepath` with its own root directory. A
-            caller that needs ``len()`` or indexing wraps the call in ``list()``.
+            the observation's own times, as in :meth:`from_file`. `dict` is the merged row
+            exactly as the tables give it, declared null values included, with the "_mask"
+            entry of each column. `filepath` is the row's VOLUME_ID and
+            FILE_SPECIFICATION_NAME joined by "/", as the index gives them, which names
+            the product's label; `basename` is its last component. A caller that wants the
+            file joins `filepath` with its own root directory. A caller that needs
+            ``len()`` or indexing wraps the call in ``list()``.
 
         Raises:
             FileNotFoundError: When this method is called, if the label of `filepath`
